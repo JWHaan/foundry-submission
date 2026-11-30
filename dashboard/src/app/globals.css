@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Palette and geometry: background #181817, cards #222221, primary text #f4f4f0,
+   hairlines rgba(145,137,137,0.2), 24px containers. Dark only. */
+:root {
+  color-scheme: dark;
+  --background: #181817;
+  --surface: #222221;
+  --foreground: #f4f4f0;
+  --muted-foreground: rgb(244 244 240 / 0.66);
+  --faint-foreground: rgb(244 244 240 / 0.46);
+  --border: rgb(145 137 137 / 0.2);
+  --input: rgb(145 137 137 / 0.32);
+  --ring: #f4f4f0;
+  --accent: rgb(244 244 240 / 0.06);
+  --accent-foreground: #f4f4f0;
+  --card: #222221;
+  --card-foreground: #f4f4f0;
+  --primary: #f4f4f0;
+  --primary-foreground: #181817;
+  --secondary: rgb(244 244 240 / 0.08);
+  --secondary-foreground: #f4f4f0;
+  --destructive: #e7836f;
+
+  /* Status tones are always paired with a text label; colour is never the only signal. */
+  --tone-ok: #9cc9a3;
+  --tone-caution: #e3b15c;
+  --tone-alert: #e7836f;
+  --tone-neutral: rgb(244 244 240 / 0.55);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-tone-ok: var(--tone-ok);
+  --color-tone-caution: var(--tone-caution);
+  --color-tone-alert: var(--tone-alert);
+  --color-tone-neutral: var(--tone-neutral);
+  --radius-container: 24px;
+  --radius-control: 12px;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background: #181817;
+  }
+
+  body {
+    background: #181817;
+    color: #f4f4f0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  hr {
+    border-color: var(--border);
+  }
+}
+
+@layer utilities {
+  .figures {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

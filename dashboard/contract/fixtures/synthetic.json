@@ -1,0 +1,1249 @@
+{
+  "schema_version": "1",
+  "published_at": "2026-11-20T15:00:00Z",
+  "mode": "synthetic",
+  "sources": {
+    "ledger": {
+      "state": "available",
+      "observed_at": "2026-11-20T15:00:00Z"
+    },
+    "artifacts": {
+      "state": "available",
+      "observed_at": "2026-11-20T15:00:00Z"
+    },
+    "cycles": {
+      "state": "available",
+      "observed_at": "2026-11-20T15:00:00Z"
+    },
+    "controls": {
+      "state": "available",
+      "observed_at": "2026-11-20T15:00:00Z"
+    },
+    "operations": {
+      "state": "available",
+      "observed_at": "2026-11-20T15:00:00Z"
+    }
+  },
+  "limitations": [
+    "latency_unavailable",
+    "nav_change_not_flow_adjusted"
+  ],
+  "summary": {
+    "equity": 103175.0,
+    "cash": 80000.0,
+    "unrealized_pnl": 560.0,
+    "realized_pnl": 65.0,
+    "fees": 4.66,
+    "net_pnl": 620.34,
+    "return_pct": 3.1749999999999945,
+    "benchmark_return_pct": 1.595,
+    "max_drawdown": 0.3616367779649243,
+    "sharpe": 1.24,
+    "last_cycle_timestamp": "2026-11-20T15:00:00Z"
+  },
+  "performance": {
+    "as_of": "2026-11-20T15:00:00Z",
+    "history": [
+      {
+        "session": "2026-10-22",
+        "equity": 100000.0,
+        "return_pct": 0.0,
+        "benchmark_return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-23",
+        "equity": 99955.0,
+        "return_pct": -0.044999999999995044,
+        "benchmark_return_pct": 0.055,
+        "drawdown_pct": 0.044999999999995044
+      },
+      {
+        "session": "2026-10-24",
+        "equity": 100150.0,
+        "return_pct": 0.15000000000000568,
+        "benchmark_return_pct": 0.11,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-25",
+        "equity": 100345.0,
+        "return_pct": 0.3449999999999953,
+        "benchmark_return_pct": 0.165,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-26",
+        "equity": 100540.0,
+        "return_pct": 0.5400000000000071,
+        "benchmark_return_pct": 0.22,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-27",
+        "equity": 100735.0,
+        "return_pct": 0.7349999999999968,
+        "benchmark_return_pct": 0.275,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-28",
+        "equity": 100930.0,
+        "return_pct": 0.9300000000000086,
+        "benchmark_return_pct": 0.33,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-10-29",
+        "equity": 100565.0,
+        "return_pct": 0.5649999999999933,
+        "benchmark_return_pct": 0.385,
+        "drawdown_pct": 0.3616367779649243
+      },
+      {
+        "session": "2026-10-30",
+        "equity": 100760.0,
+        "return_pct": 0.7600000000000051,
+        "benchmark_return_pct": 0.44,
+        "drawdown_pct": 0.16843356781928165
+      },
+      {
+        "session": "2026-10-31",
+        "equity": 100955.0,
+        "return_pct": 0.9549999999999947,
+        "benchmark_return_pct": 0.495,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-01",
+        "equity": 101150.0,
+        "return_pct": 1.1500000000000066,
+        "benchmark_return_pct": 0.55,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-02",
+        "equity": 101345.0,
+        "return_pct": 1.3449999999999962,
+        "benchmark_return_pct": 0.605,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-03",
+        "equity": 101540.0,
+        "return_pct": 1.540000000000008,
+        "benchmark_return_pct": 0.66,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-04",
+        "equity": 101735.0,
+        "return_pct": 1.7349999999999977,
+        "benchmark_return_pct": 0.715,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-05",
+        "equity": 101370.0,
+        "return_pct": 1.3700000000000045,
+        "benchmark_return_pct": 0.77,
+        "drawdown_pct": 0.35877524942251604
+      },
+      {
+        "session": "2026-11-06",
+        "equity": 101565.0,
+        "return_pct": 1.5649999999999942,
+        "benchmark_return_pct": 0.825,
+        "drawdown_pct": 0.16710080110089454
+      },
+      {
+        "session": "2026-11-07",
+        "equity": 101760.0,
+        "return_pct": 1.760000000000006,
+        "benchmark_return_pct": 0.88,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-08",
+        "equity": 101955.0,
+        "return_pct": 1.9549999999999956,
+        "benchmark_return_pct": 0.935,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-09",
+        "equity": 102150.0,
+        "return_pct": 2.1500000000000075,
+        "benchmark_return_pct": 0.99,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-10",
+        "equity": 102345.0,
+        "return_pct": 2.344999999999997,
+        "benchmark_return_pct": 1.045,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-11",
+        "equity": 102540.0,
+        "return_pct": 2.540000000000009,
+        "benchmark_return_pct": 1.1,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-12",
+        "equity": 102175.0,
+        "return_pct": 2.1749999999999936,
+        "benchmark_return_pct": 1.155,
+        "drawdown_pct": 0.35595865028281715
+      },
+      {
+        "session": "2026-11-13",
+        "equity": 102370.0,
+        "return_pct": 2.3700000000000054,
+        "benchmark_return_pct": 1.21,
+        "drawdown_pct": 0.16578896040569946
+      },
+      {
+        "session": "2026-11-14",
+        "equity": 102565.0,
+        "return_pct": 2.564999999999995,
+        "benchmark_return_pct": 1.265,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-15",
+        "equity": 102760.0,
+        "return_pct": 2.760000000000007,
+        "benchmark_return_pct": 1.32,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-16",
+        "equity": 102955.0,
+        "return_pct": 2.9549999999999965,
+        "benchmark_return_pct": 1.375,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-17",
+        "equity": 103150.0,
+        "return_pct": 3.1500000000000083,
+        "benchmark_return_pct": 1.43,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-18",
+        "equity": 103345.0,
+        "return_pct": 3.344999999999998,
+        "benchmark_return_pct": 1.485,
+        "drawdown_pct": 0.0
+      },
+      {
+        "session": "2026-11-19",
+        "equity": 102980.0,
+        "return_pct": 2.980000000000005,
+        "benchmark_return_pct": 1.54,
+        "drawdown_pct": 0.35318593062073633
+      },
+      {
+        "session": "2026-11-20",
+        "equity": 103175.0,
+        "return_pct": 3.1749999999999945,
+        "benchmark_return_pct": 1.595,
+        "drawdown_pct": 0.16449755672746091
+      }
+    ],
+    "return_basis": "nav_change",
+    "sharpe_basis": "daily_nav_change_252_zero_rf_min_20"
+  },
+  "portfolio": {
+    "as_of": "2026-11-20T15:00:00Z",
+    "positions": [
+      {
+        "symbol": "AAPL",
+        "qty": 40.0,
+        "avg_price": 210.0,
+        "current_price": 215.0,
+        "pnl": 200.0,
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "MSFT",
+        "qty": 30.0,
+        "avg_price": 415.0,
+        "current_price": 425.0,
+        "pnl": 300.0,
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "XOM",
+        "qty": -20.0,
+        "avg_price": 119.0,
+        "current_price": 116.0,
+        "pnl": 60.0,
+        "sector": "Energy"
+      }
+    ],
+    "target_allocations": [
+      {
+        "symbol": "AAPL",
+        "target_qty": 40.0,
+        "allocation_pct": 8.4,
+        "basis": "post_gate",
+        "cycle_id": "pub_111111111111111111111111"
+      }
+    ],
+    "gross_exposure_pct": 23.0,
+    "net_exposure_pct": 18.5
+  },
+  "governance": {
+    "as_of": "2026-11-20T15:00:00Z",
+    "seats": [
+      {
+        "seat": "researcher",
+        "health": "valid",
+        "observed_at": "2026-11-20T15:00:00Z",
+        "credits": null,
+        "attempts": 1,
+        "latency_ms": null
+      },
+      {
+        "seat": "pm",
+        "health": "valid",
+        "observed_at": "2026-11-20T15:00:00Z",
+        "credits": null,
+        "attempts": 1,
+        "latency_ms": null
+      },
+      {
+        "seat": "risk_auditor",
+        "health": "valid",
+        "observed_at": "2026-11-20T15:00:00Z",
+        "credits": null,
+        "attempts": 1,
+        "latency_ms": null
+      },
+      {
+        "seat": "executor",
+        "health": "valid",
+        "observed_at": "2026-11-20T15:00:00Z",
+        "credits": null,
+        "attempts": 1,
+        "latency_ms": null
+      }
+    ],
+    "degradation": "normal",
+    "gross_scale": 1.0,
+    "entries_frozen": false,
+    "raw_veto_count": 1,
+    "effective_veto_count": 1,
+    "vetoes": [
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "symbol": "TSLA",
+        "codes": [
+          "earnings_event"
+        ],
+        "observed_at": "2026-11-20T15:00:00Z"
+      }
+    ],
+    "kill_switch_active": false,
+    "fail_closed": "clear",
+    "reconciliation": "clean",
+    "run_history": {
+      "as_of": "2026-11-20T15:00:00Z",
+      "cycles": [
+        {
+          "cycle_id": "pub_111111111111111111111111",
+          "session": "2026-11-20",
+          "seats": [
+            {
+              "seat": "researcher",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 3.2,
+              "elapsed_s": null,
+              "observed_at": "2026-11-20T14:31:00Z"
+            },
+            {
+              "seat": "pm",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 5.4,
+              "elapsed_s": 432.0,
+              "observed_at": "2026-11-20T14:38:12Z"
+            },
+            {
+              "seat": "risk_auditor",
+              "outcome": "valid_after_retry",
+              "attempts": 2,
+              "credits": 7.9,
+              "elapsed_s": 198.0,
+              "observed_at": "2026-11-20T14:41:30Z"
+            },
+            {
+              "seat": "executor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 0.6,
+              "elapsed_s": 98.0,
+              "observed_at": "2026-11-20T14:43:08Z"
+            }
+          ],
+          "credits": 17.1
+        },
+        {
+          "cycle_id": "pub_222222222222222222222222",
+          "session": "2026-11-19",
+          "seats": [
+            {
+              "seat": "researcher",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 3.1,
+              "elapsed_s": null,
+              "observed_at": "2026-11-19T14:20:00Z"
+            },
+            {
+              "seat": "pm",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 5.5,
+              "elapsed_s": 460.0,
+              "observed_at": "2026-11-19T14:27:40Z"
+            },
+            {
+              "seat": "risk_auditor",
+              "outcome": "defaulted",
+              "attempts": 3,
+              "credits": 8.4,
+              "elapsed_s": 145.0,
+              "observed_at": "2026-11-19T14:30:05Z"
+            },
+            {
+              "seat": "executor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 0.6,
+              "elapsed_s": 625.0,
+              "observed_at": "2026-11-19T14:40:30Z"
+            }
+          ],
+          "credits": 17.6
+        },
+        {
+          "cycle_id": "pub_333333333333333333333333",
+          "session": "2026-11-18",
+          "seats": [
+            {
+              "seat": "researcher",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 3.0,
+              "elapsed_s": null,
+              "observed_at": "2026-11-18T14:18:00Z"
+            },
+            {
+              "seat": "pm",
+              "outcome": "valid_after_retry",
+              "attempts": 2,
+              "credits": 6.2,
+              "elapsed_s": 490.0,
+              "observed_at": "2026-11-18T14:26:10Z"
+            },
+            {
+              "seat": "risk_auditor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 5.9,
+              "elapsed_s": 214.0,
+              "observed_at": "2026-11-18T14:29:44Z"
+            },
+            {
+              "seat": "executor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 0.6,
+              "elapsed_s": 88.0,
+              "observed_at": "2026-11-18T14:31:12Z"
+            }
+          ],
+          "credits": 15.7
+        },
+        {
+          "cycle_id": "pub_444444444444444444444444",
+          "session": "2026-11-17",
+          "seats": [
+            {
+              "seat": "researcher",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 2.9,
+              "elapsed_s": null,
+              "observed_at": "2026-11-17T14:19:20Z"
+            },
+            {
+              "seat": "pm",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 5.2,
+              "elapsed_s": 441.0,
+              "observed_at": "2026-11-17T14:26:41Z"
+            },
+            {
+              "seat": "risk_auditor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 6.8,
+              "elapsed_s": 211.0,
+              "observed_at": "2026-11-17T14:30:12Z"
+            },
+            {
+              "seat": "executor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 0.6,
+              "elapsed_s": 88.0,
+              "observed_at": "2026-11-17T14:31:40Z"
+            }
+          ],
+          "credits": 15.5
+        },
+        {
+          "cycle_id": "pub_555555555555555555555555",
+          "session": "2026-11-16",
+          "seats": [
+            {
+              "seat": "researcher",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 3.3,
+              "elapsed_s": null,
+              "observed_at": "2026-11-16T14:21:05Z"
+            },
+            {
+              "seat": "pm",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 5.9,
+              "elapsed_s": 425.0,
+              "observed_at": "2026-11-16T14:28:10Z"
+            },
+            {
+              "seat": "risk_auditor",
+              "outcome": "valid_after_retry",
+              "attempts": 2,
+              "credits": 6.1,
+              "elapsed_s": 172.0,
+              "observed_at": "2026-11-16T14:31:02Z"
+            },
+            {
+              "seat": "executor",
+              "outcome": "valid",
+              "attempts": 1,
+              "credits": 0.7,
+              "elapsed_s": 89.0,
+              "observed_at": "2026-11-16T14:32:31Z"
+            }
+          ],
+          "credits": 16.0
+        }
+      ],
+      "daily": [
+        {
+          "session": "2026-11-16",
+          "cycles": 1,
+          "credits": 16.0,
+          "researcher": 3.3,
+          "pm": 5.9,
+          "risk_auditor": 6.1,
+          "executor": 0.7
+        },
+        {
+          "session": "2026-11-17",
+          "cycles": 1,
+          "credits": 15.5,
+          "researcher": 2.9,
+          "pm": 5.2,
+          "risk_auditor": 6.8,
+          "executor": 0.6
+        },
+        {
+          "session": "2026-11-18",
+          "cycles": 1,
+          "credits": 15.7,
+          "researcher": 3.0,
+          "pm": 6.2,
+          "risk_auditor": 5.9,
+          "executor": 0.6
+        },
+        {
+          "session": "2026-11-19",
+          "cycles": 1,
+          "credits": 17.6,
+          "researcher": 3.1,
+          "pm": 5.5,
+          "risk_auditor": 8.4,
+          "executor": 0.6
+        },
+        {
+          "session": "2026-11-20",
+          "cycles": 1,
+          "credits": 17.1,
+          "researcher": 3.2,
+          "pm": 5.4,
+          "risk_auditor": 7.9,
+          "executor": 0.6
+        }
+      ],
+      "seats": [
+        {
+          "seat": "researcher",
+          "runs": 5,
+          "credits": 15.5,
+          "attempts": 5,
+          "defaulted": 0
+        },
+        {
+          "seat": "pm",
+          "runs": 5,
+          "credits": 28.2,
+          "attempts": 6,
+          "defaulted": 0
+        },
+        {
+          "seat": "risk_auditor",
+          "runs": 5,
+          "credits": 35.1,
+          "attempts": 9,
+          "defaulted": 1
+        },
+        {
+          "seat": "executor",
+          "runs": 5,
+          "credits": 3.1,
+          "attempts": 5,
+          "defaulted": 0
+        }
+      ]
+    }
+  },
+  "cycles": [
+    {
+      "cycle_id": "pub_111111111111111111111111",
+      "session": "2026-11-20",
+      "status": "completed",
+      "stop_reason": null,
+      "observed_at": "2026-11-20T15:00:00Z",
+      "stages": [
+        {
+          "stage": "S1",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S2",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S3",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S4",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S5",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S6",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S7",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "stage": "S8",
+          "status": "done",
+          "observed_at": "2026-11-20T15:00:00Z"
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "pub_222222222222222222222222",
+          "symbol": "AAPL",
+          "side": "buy",
+          "status": "filled",
+          "requested_qty": 40.0,
+          "filled_qty": 40.0,
+          "slippage_bps": 1.6,
+          "block_reason": null
+        }
+      ],
+      "fill_rate_pct": 100.0,
+      "slippage_bps": 1.6
+    },
+    {
+      "cycle_id": "pub_222222222222222222222222",
+      "session": "2026-11-19",
+      "status": "completed",
+      "stop_reason": null,
+      "observed_at": "2026-11-19T14:40:30Z",
+      "stages": [
+        {
+          "stage": "S1",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S2",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S3",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S4",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S5",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S6",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S7",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        },
+        {
+          "stage": "S8",
+          "status": "done",
+          "observed_at": "2026-11-19T14:40:30Z"
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "pub_a1b2c3d4e5f60718293a4b5c",
+          "symbol": "MSFT",
+          "side": "buy",
+          "status": "filled",
+          "requested_qty": 30.0,
+          "filled_qty": 30.0,
+          "slippage_bps": 2.4,
+          "block_reason": null
+        },
+        {
+          "intent_id": "pub_a1b2c3d4e5f60718293a4b5d",
+          "symbol": "XOM",
+          "side": "sell",
+          "status": "filled",
+          "requested_qty": 20.0,
+          "filled_qty": 20.0,
+          "slippage_bps": -0.9,
+          "block_reason": null
+        },
+        {
+          "intent_id": "pub_a1b2c3d4e5f60718293a4b5e",
+          "symbol": "AAPL",
+          "side": "buy",
+          "status": "cancelled",
+          "requested_qty": 10.0,
+          "filled_qty": 0.0,
+          "slippage_bps": null,
+          "block_reason": null
+        }
+      ],
+      "fill_rate_pct": 83.33,
+      "slippage_bps": 1.08
+    },
+    {
+      "cycle_id": "pub_333333333333333333333333",
+      "session": "2026-11-18",
+      "status": "completed",
+      "stop_reason": null,
+      "observed_at": "2026-11-18T14:31:12Z",
+      "stages": [
+        {
+          "stage": "S1",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S2",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S3",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S4",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S5",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S6",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S7",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        },
+        {
+          "stage": "S8",
+          "status": "done",
+          "observed_at": "2026-11-18T14:31:12Z"
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "pub_b1b2c3d4e5f60718293a4b5a",
+          "symbol": "AAPL",
+          "side": "buy",
+          "status": "filled",
+          "requested_qty": 2.0,
+          "filled_qty": 2.0,
+          "slippage_bps": null,
+          "block_reason": null
+        },
+        {
+          "intent_id": "pub_b1b2c3d4e5f60718293a4b5b",
+          "symbol": "MSFT",
+          "side": "sell",
+          "status": "filled",
+          "requested_qty": 10.0,
+          "filled_qty": 10.0,
+          "slippage_bps": 1.5,
+          "block_reason": null
+        },
+        {
+          "intent_id": "pub_b1b2c3d4e5f60718293a4b5c",
+          "symbol": "TSLA",
+          "side": "sell",
+          "status": "rejected",
+          "requested_qty": 5.0,
+          "filled_qty": 0.0,
+          "slippage_bps": null,
+          "block_reason": "broker_rejected"
+        },
+        {
+          "intent_id": "pub_b1b2c3d4e5f60718293a4b5d",
+          "symbol": "JPM",
+          "side": "buy",
+          "status": "submitted",
+          "requested_qty": 5.0,
+          "filled_qty": null,
+          "slippage_bps": null,
+          "block_reason": null
+        }
+      ],
+      "fill_rate_pct": 54.55,
+      "slippage_bps": 1.5
+    }
+  ],
+  "trades": [
+    {
+      "trade_id": "pub_aaaaaaaaaaaaaaaaaaaaaaaa",
+      "cycle_id": "pub_111111111111111111111111",
+      "session": "2026-11-20",
+      "observed_at": "2026-11-20T14:40:00Z",
+      "kind": "strategy",
+      "symbol": "AAPL",
+      "side": "buy",
+      "qty": 40.0,
+      "avg_price": 214.6,
+      "notional": 8584.0,
+      "fee": 1.03,
+      "slippage_bps": 1.6,
+      "realized_pnl": null
+    },
+    {
+      "trade_id": "pub_bbbbbbbbbbbbbbbbbbbbbbbb",
+      "cycle_id": "pub_222222222222222222222222",
+      "session": "2026-11-19",
+      "observed_at": "2026-11-19T14:42:00Z",
+      "kind": "strategy",
+      "symbol": "XOM",
+      "side": "sell",
+      "qty": 20.0,
+      "avg_price": 115.8,
+      "notional": 2316.0,
+      "fee": 1.12,
+      "slippage_bps": -0.9,
+      "realized_pnl": null
+    },
+    {
+      "trade_id": "pub_cccccccccccccccccccccccc",
+      "cycle_id": "pub_222222222222222222222222",
+      "session": "2026-11-19",
+      "observed_at": "2026-11-19T14:41:00Z",
+      "kind": "strategy",
+      "symbol": "MSFT",
+      "side": "buy",
+      "qty": 30.0,
+      "avg_price": 423.9,
+      "notional": 12717.0,
+      "fee": 1.01,
+      "slippage_bps": 2.4,
+      "realized_pnl": null
+    },
+    {
+      "trade_id": "pub_eeeeeeeeeeeeeeeeeeeeeeee",
+      "cycle_id": "pub_333333333333333333333333",
+      "session": "2026-11-18",
+      "observed_at": "2026-11-18T15:10:00Z",
+      "kind": "strategy",
+      "symbol": "MSFT",
+      "side": "sell",
+      "qty": 10.0,
+      "avg_price": 421.5,
+      "notional": 4215.0,
+      "fee": 0.51,
+      "slippage_bps": 1.5,
+      "realized_pnl": 65.0
+    },
+    {
+      "trade_id": "pub_dddddddddddddddddddddddd",
+      "cycle_id": "pub_333333333333333333333333",
+      "session": "2026-11-18",
+      "observed_at": "2026-11-18T15:05:00Z",
+      "kind": "verification",
+      "symbol": "AAPL",
+      "side": "buy",
+      "qty": 2.0,
+      "avg_price": 348.57,
+      "notional": 697.14,
+      "fee": 0.99,
+      "slippage_bps": null,
+      "realized_pnl": null
+    }
+  ],
+  "decisions": {
+    "as_of": "2026-11-20T15:00:00Z",
+    "rows": [
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "AAPL",
+        "side": "buy",
+        "stage": "broker",
+        "outcome": "filled",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 40.0,
+        "filled_qty": 40.0
+      },
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "TSLA",
+        "side": null,
+        "stage": "researcher",
+        "outcome": "vetoed",
+        "reason_code": "earnings_event",
+        "reason_codes": [
+          "earnings_event"
+        ],
+        "pm_ruling": "accept",
+        "requested_qty": null,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "NVDA",
+        "side": "buy",
+        "stage": "risk_engine",
+        "outcome": "blocked",
+        "reason_code": "gross_exposure",
+        "reason_codes": [
+          "gross_exposure"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 15.0,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "XOM",
+        "side": null,
+        "stage": "pm",
+        "outcome": "approved",
+        "reason_code": null,
+        "reason_codes": [
+          "squeeze_risk"
+        ],
+        "pm_ruling": "override",
+        "requested_qty": null,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "JPM",
+        "side": "buy",
+        "stage": "risk_auditor",
+        "outcome": "blocked",
+        "reason_code": "gap_risk",
+        "reason_codes": [
+          "auditor_reject",
+          "gap_risk"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 12.0,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_111111111111111111111111",
+        "session": "2026-11-20",
+        "symbol": "GOOGL",
+        "side": "buy",
+        "stage": "executor_gate",
+        "outcome": "approved",
+        "reason_code": "not_submitted",
+        "reason_codes": [
+          "not_submitted"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 10.0,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_222222222222222222222222",
+        "session": "2026-11-19",
+        "symbol": "NVDA",
+        "side": "buy",
+        "stage": "executor_gate",
+        "outcome": "blocked",
+        "reason_code": "kill_switch",
+        "reason_codes": [
+          "kill_switch"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 15.0,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_222222222222222222222222",
+        "session": "2026-11-19",
+        "symbol": "MSFT",
+        "side": "buy",
+        "stage": "broker",
+        "outcome": "filled",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 30.0,
+        "filled_qty": 30.0
+      },
+      {
+        "cycle_id": "pub_222222222222222222222222",
+        "session": "2026-11-19",
+        "symbol": "XOM",
+        "side": "sell",
+        "stage": "broker",
+        "outcome": "filled",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 20.0,
+        "filled_qty": 20.0
+      },
+      {
+        "cycle_id": "pub_222222222222222222222222",
+        "session": "2026-11-19",
+        "symbol": "AAPL",
+        "side": "buy",
+        "stage": "broker",
+        "outcome": "cancelled",
+        "reason_code": "cancelled",
+        "reason_codes": [
+          "cancelled"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 10.0,
+        "filled_qty": 0.0
+      },
+      {
+        "cycle_id": "pub_333333333333333333333333",
+        "session": "2026-11-18",
+        "symbol": "GOOGL",
+        "side": "buy",
+        "stage": null,
+        "outcome": "proposed",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 10.0,
+        "filled_qty": null
+      },
+      {
+        "cycle_id": "pub_333333333333333333333333",
+        "session": "2026-11-18",
+        "symbol": "TSLA",
+        "side": "sell",
+        "stage": "broker",
+        "outcome": "rejected",
+        "reason_code": "broker_rejected",
+        "reason_codes": [
+          "broker_rejected"
+        ],
+        "pm_ruling": null,
+        "requested_qty": 5.0,
+        "filled_qty": 0.0
+      },
+      {
+        "cycle_id": "pub_333333333333333333333333",
+        "session": "2026-11-18",
+        "symbol": "AAPL",
+        "side": "buy",
+        "stage": "broker",
+        "outcome": "filled",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 2.0,
+        "filled_qty": 2.0
+      },
+      {
+        "cycle_id": "pub_333333333333333333333333",
+        "session": "2026-11-18",
+        "symbol": "MSFT",
+        "side": "sell",
+        "stage": "broker",
+        "outcome": "filled",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 10.0,
+        "filled_qty": 10.0
+      },
+      {
+        "cycle_id": "pub_333333333333333333333333",
+        "session": "2026-11-18",
+        "symbol": "JPM",
+        "side": "buy",
+        "stage": "executor_gate",
+        "outcome": "submitted",
+        "reason_code": null,
+        "reason_codes": [],
+        "pm_ruling": null,
+        "requested_qty": 5.0,
+        "filled_qty": null
+      }
+    ]
+  },
+  "operations": {
+    "as_of": "2026-11-20T15:00:00Z",
+    "strategy_status": "ACTIVE",
+    "transitions": [
+      {
+        "from_status": "PAPER_TRADING",
+        "to_status": "ACTIVE",
+        "occurred_at": "2026-11-19T17:27:37Z",
+        "cause": "owner_approval"
+      },
+      {
+        "from_status": "FROZEN",
+        "to_status": "PAPER_TRADING",
+        "occurred_at": "2026-11-19T17:27:37Z",
+        "cause": "owner_approval"
+      }
+    ],
+    "data_preparations": [
+      {
+        "session": "2026-11-20",
+        "prepared_at": "2026-11-20T12:34:00Z",
+        "quality_ok": true,
+        "eligible_count": 497,
+        "total_members": 500,
+        "excluded_count": 3,
+        "issue": null
+      },
+      {
+        "session": "2026-11-19",
+        "prepared_at": "2026-11-19T12:35:10Z",
+        "quality_ok": false,
+        "eligible_count": 444,
+        "total_members": 500,
+        "excluded_count": 56,
+        "issue": "quality_failures"
+      }
+    ],
+    "jobs": [
+      {
+        "job": "cycle",
+        "started_at": "2026-11-20T12:20:00Z",
+        "finished_at": "2026-11-20T15:00:00Z",
+        "outcome": "ok",
+        "exit_code": 0
+      },
+      {
+        "job": "prepare",
+        "started_at": "2026-11-20T12:20:01Z",
+        "finished_at": "2026-11-20T12:34:00Z",
+        "outcome": "ok",
+        "exit_code": 0
+      },
+      {
+        "job": "backup",
+        "started_at": "2026-11-20T00:30:00Z",
+        "finished_at": "2026-11-20T00:30:20Z",
+        "outcome": "ok",
+        "exit_code": 0
+      },
+      {
+        "job": "eod",
+        "started_at": "2026-11-19T21:20:00Z",
+        "finished_at": "2026-11-19T21:20:20Z",
+        "outcome": "failed",
+        "exit_code": 1
+      }
+    ],
+    "end_of_day": [
+      {
+        "session": "2026-11-19",
+        "generated_at": "2026-11-19T21:21:00Z",
+        "nav": 100120.0,
+        "daily_return_pct": 0.12,
+        "drawdown_pct": 0.0,
+        "strategy_status": "ACTIVE",
+        "reconciliation": "clean",
+        "fills": 3,
+        "fees": 3.16
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot": {
+      "pattern": "^snapshot\\.[a-f0-9]{64}\\.json$",
+      "title": "Snapshot",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "published_at": {
+      "format": "date-time",
+      "title": "Published At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "snapshot",
+    "sha256",
+    "published_at"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

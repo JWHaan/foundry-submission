@@ -1,0 +1,1 @@
+"""Strategy approval boundary."""

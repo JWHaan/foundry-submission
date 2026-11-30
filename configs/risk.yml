@@ -1,0 +1,36 @@
+# Foundry risk configuration (BUILD.md section 5).
+# Every key is required and unknown keys are rejected: the loader fails closed.
+# Once a strategy is frozen, its own hash-covered copy of these values governs;
+# editing this file cannot loosen an approved strategy.
+
+risk:
+  max_position_weight: 0.05
+  max_gross_exposure: 1.0
+  max_net_exposure: 0.20
+  max_single_order_notional: 10000.0
+  max_turnover_per_cycle: 0.50
+  max_strategy_drawdown: 0.10
+  max_execution_errors: 3
+  data_staleness_minutes: 1440
+  block_on_stale_data: true
+  block_on_reconciliation_error: true
+  # Competition rules. Limits looser than the competition's own are rejected in code.
+  max_positions: 100
+  min_price: 1.0
+  min_market_cap: 500000000.0
+  # Own cap on submissions per ET session date. The competition allows 200
+  # executed orders a day; the gap is reserved for reduce-only exits.
+  max_orders_per_day: 150
+
+monitoring:
+  min_periods: 20
+  watch_drawdown: 0.07
+  suspend_drawdown: 0.10
+  watch_sharpe_ratio_to_backtest: 0.50
+  suspend_sharpe_ratio_to_backtest: 0.20
+  # Display only for this competition window: at most 7 sessions with positions.
+  sharpe_vs_backtest_suspends: false
+
+execution:
+  min_order_notional: 500.0
+  max_submissions_per_minute: 10

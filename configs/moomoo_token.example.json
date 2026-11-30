@@ -1,0 +1,10 @@
+{
+  "_comment": "Dummy values. Copy to data/secrets/moomoo_read.json, chmod 600, and fill from Moomoo's OAuth flow. The token endpoint path is published at https://mcp.moomoo.com/.well-known/oauth-authorization-server.",
+  "token_type": "Bearer",
+  "access_token": "dummy-access-token",
+  "refresh_token": "dummy-refresh-token",
+  "client_id": "dummy-client-id",
+  "token_endpoint": "https://webapi.moomoo.com/REPLACE_WITH_TOKEN_PATH",
+  "scope": "quote:read trade:read accid:0000000",
+  "expires_at": 0
+}

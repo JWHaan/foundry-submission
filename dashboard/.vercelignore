@@ -1,0 +1,9 @@
+# Never upload local secrets or build output. Production values live only in Vercel's
+# encrypted environment variables (server-side, no NEXT_PUBLIC_ prefix).
+.env
+.env.*
+!.env.example
+*.pem
+node_modules
+.next
+coverage

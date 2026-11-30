@@ -1,0 +1,21 @@
+{
+  "description": "SHA-256 of frozen telemetry contract copies",
+  "files": {
+    "contract/telemetry.schema.json": {
+      "sha256": "88bf01b148a26a0aa04ecd6314ef87198d063f74254478ef6239cd95b8b2f18b",
+      "bytes": 51009
+    },
+    "contract/manifest.schema.json": {
+      "sha256": "280ff4c4a03de85087494e648777a143febc28d01c448b591a63f06a06a922fd",
+      "bytes": 646
+    },
+    "contract/fixtures/synthetic.json": {
+      "sha256": "ec188f54f1207cc1874701ddae9ebceec5f67e1621c72abcfafa1157d5e27921",
+      "bytes": 32643
+    },
+    "contract/fixtures/unavailable.json": {
+      "sha256": "4032d3397ad4fbd212ec8b1c12a946c5debb5de7991a285468e29498d9b8ff0c",
+      "bytes": 3433
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "account": {
+    "acc_id": "1234567",
+    "market": 100,
+    "verified_paper": true
+  },
+  "environment_id": "env_PLACEHOLDER",
+  "vaults": {
+    "moomoo-read": "vault_READ_PLACEHOLDER",
+    "moomoo-trade": "vault_TRADE_PLACEHOLDER"
+  },
+  "moomoo_token": "data/secrets/moomoo_read.json",
+  "strategy_state": "strategy_state.json"
+}

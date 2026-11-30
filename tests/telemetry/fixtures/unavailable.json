@@ -1,0 +1,161 @@
+{
+  "schema_version": "1",
+  "published_at": "2026-11-20T15:00:00Z",
+  "mode": "stub",
+  "sources": {
+    "ledger": {
+      "state": "missing",
+      "observed_at": null
+    },
+    "artifacts": {
+      "state": "missing",
+      "observed_at": null
+    },
+    "cycles": {
+      "state": "missing",
+      "observed_at": null
+    },
+    "controls": {
+      "state": "missing",
+      "observed_at": null
+    },
+    "operations": {
+      "state": "missing",
+      "observed_at": null
+    }
+  },
+  "limitations": [
+    "partial_sources",
+    "benchmark_unavailable",
+    "cost_basis_unavailable",
+    "pnl_unavailable",
+    "sector_unavailable",
+    "latency_unavailable",
+    "insufficient_nav_history",
+    "targets_unavailable",
+    "execution_metrics_unavailable",
+    "decisions_incomplete",
+    "run_history_incomplete"
+  ],
+  "summary": {
+    "equity": null,
+    "cash": null,
+    "unrealized_pnl": null,
+    "realized_pnl": null,
+    "fees": null,
+    "net_pnl": null,
+    "return_pct": null,
+    "benchmark_return_pct": null,
+    "max_drawdown": null,
+    "sharpe": null,
+    "last_cycle_timestamp": null
+  },
+  "performance": {
+    "as_of": null,
+    "history": [],
+    "return_basis": "nav_change",
+    "sharpe_basis": "daily_nav_change_252_zero_rf_min_20"
+  },
+  "portfolio": {
+    "as_of": null,
+    "positions": [],
+    "target_allocations": [],
+    "gross_exposure_pct": null,
+    "net_exposure_pct": null
+  },
+  "governance": {
+    "as_of": null,
+    "seats": [
+      {
+        "seat": "researcher",
+        "health": "unknown",
+        "observed_at": null,
+        "credits": null,
+        "attempts": null,
+        "latency_ms": null
+      },
+      {
+        "seat": "pm",
+        "health": "unknown",
+        "observed_at": null,
+        "credits": null,
+        "attempts": null,
+        "latency_ms": null
+      },
+      {
+        "seat": "risk_auditor",
+        "health": "unknown",
+        "observed_at": null,
+        "credits": null,
+        "attempts": null,
+        "latency_ms": null
+      },
+      {
+        "seat": "executor",
+        "health": "unknown",
+        "observed_at": null,
+        "credits": null,
+        "attempts": null,
+        "latency_ms": null
+      }
+    ],
+    "degradation": "unknown",
+    "gross_scale": null,
+    "entries_frozen": null,
+    "raw_veto_count": null,
+    "effective_veto_count": null,
+    "vetoes": [],
+    "kill_switch_active": null,
+    "fail_closed": "unknown",
+    "reconciliation": "unknown",
+    "run_history": {
+      "as_of": null,
+      "cycles": [],
+      "daily": [],
+      "seats": [
+        {
+          "seat": "researcher",
+          "runs": 0,
+          "credits": null,
+          "attempts": null,
+          "defaulted": 0
+        },
+        {
+          "seat": "pm",
+          "runs": 0,
+          "credits": null,
+          "attempts": null,
+          "defaulted": 0
+        },
+        {
+          "seat": "risk_auditor",
+          "runs": 0,
+          "credits": null,
+          "attempts": null,
+          "defaulted": 0
+        },
+        {
+          "seat": "executor",
+          "runs": 0,
+          "credits": null,
+          "attempts": null,
+          "defaulted": 0
+        }
+      ]
+    }
+  },
+  "cycles": [],
+  "trades": [],
+  "decisions": {
+    "as_of": null,
+    "rows": []
+  },
+  "operations": {
+    "as_of": null,
+    "strategy_status": null,
+    "transitions": [],
+    "data_preparations": [],
+    "jobs": [],
+    "end_of_day": []
+  }
+}

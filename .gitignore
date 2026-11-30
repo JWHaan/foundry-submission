@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------- secrets and credentials
+# Real values live in .env locally and /etc/foundry/foundry.env on the VM. Never committed.
+.env
+.env.*
+!.env.example
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*token*.json
+!configs/moomoo_token.example.json
+
+# ------------------------------------------------- runtime state (ledger, kill switch, claims)
+# The ledger, progress, kill-switch and claim stores are SQLite in WAL mode. Their -wal and
+# -shm side files hold uncommitted pages, so they are ignored with the databases.
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+*.log
+reports/
+backups/
+
+# --------------------------------------------------------------- local scratch, never shipped
+.internal/
+scratch/
+
+# ------------------------------------------------------------------------ Python tooling
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --------------------------------------------------------------------------- dashboard
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+
+# ------------------------------------------------------------------ OS and editor noise
+.DS_Store
+.claude/
+.idea/
+.vscode/
