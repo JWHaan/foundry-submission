@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import json
-import math
 import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +17,14 @@ from foundry.cloud.execution_contract import PaperAccountContext
 from foundry.core.enums import BrokerOrderStatus, OrderSide
 from foundry.core.errors import PersistenceError
 from foundry.core.ids import canonical_json, content_hash
+from foundry.core.money import (
+    NOTIONAL_TOLERANCE_DECIMAL,
+    QUANTITY_TOLERANCE_DECIMAL,
+    canonical_decimal_text,
+    exact_decimal,
+    quantized_decimal_text,
+)
 from foundry.domain.order import (
-    QUANTITY_TOLERANCE,
     BrokerOrderResult,
     BrokerPosition,
     OrderIntent,
@@ -35,8 +41,10 @@ EVENT_FEES = "fees"
 #: the cash delta on a day with no new fill. One event per ET date.
 EVENT_FINANCING = "financing"
 
-_SCHEMA_VERSION = "1"
-_NOTIONAL_TOLERANCE = 1e-6
+_SCHEMA_VERSION = "2"
+#: Broker-visible cash/notional comparisons may differ by recomputed fractional cents,
+#: never by binary representation. The tolerance itself is an exact Decimal.
+_NOTIONAL_TOLERANCE = NOTIONAL_TOLERANCE_DECIMAL
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ledger_meta (
@@ -76,8 +84,8 @@ CREATE TABLE IF NOT EXISTS fills (
     fill_id INTEGER PRIMARY KEY AUTOINCREMENT,
     broker_order_id TEXT NOT NULL,
     intent_id TEXT NOT NULL,
-    cumulative_quantity REAL NOT NULL,
-    cumulative_notional REAL NOT NULL,
+    cumulative_quantity TEXT NOT NULL,
+    cumulative_notional TEXT NOT NULL,
     observed_at TEXT NOT NULL,
     sha256 TEXT NOT NULL
 );
@@ -86,7 +94,7 @@ CREATE TABLE IF NOT EXISTS positions_snapshot (
     snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
     is_baseline INTEGER NOT NULL CHECK (is_baseline IN (0, 1)),
     positions TEXT NOT NULL,
-    cash REAL NOT NULL,
+    cash TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     observed_at TEXT NOT NULL,
     run_id TEXT NOT NULL
@@ -95,7 +103,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS positions_one_baseline
     ON positions_snapshot(is_baseline) WHERE is_baseline = 1;
 CREATE TABLE IF NOT EXISTS nav_daily (
     session TEXT PRIMARY KEY,
-    nav REAL NOT NULL,
+    nav TEXT NOT NULL,
     observed_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ledger_events (
@@ -123,12 +131,22 @@ def _name(value: object, name: str) -> str:
 
 
 def _finite(value: object, name: str) -> float:
+    """Validate a legacy order-model number without changing its public float type."""
+
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise ValueError(f"{name} must be a finite number")
-    number = float(value) + 0.0
-    if not math.isfinite(number):
-        raise ValueError(f"{name} must be finite")
-    return number
+    try:
+        exact_decimal(value, name)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be finite") from exc
+    return float(value) + 0.0
+
+
+def _decimal_value(value: object, name: str) -> Decimal:
+    try:
+        return exact_decimal(value, name)
+    except TypeError as exc:
+        raise ValueError(f"{name} must be a finite decimal number") from exc
 
 
 #: Event IDs join broker order ids with ``+``/``@``/``:``; an id containing one
@@ -181,15 +199,15 @@ class Submission:
 class FillRecord:
     broker_order_id: str
     intent_id: str
-    cumulative_quantity: float
-    cumulative_notional: float
+    cumulative_quantity: Decimal
+    cumulative_notional: Decimal
     observed_at: datetime
 
     def __post_init__(self) -> None:
         _name(self.broker_order_id, "broker_order_id")
         _name(self.intent_id, "intent_id")
-        quantity = _finite(self.cumulative_quantity, "cumulative_quantity")
-        notional = _finite(self.cumulative_notional, "cumulative_notional")
+        quantity = _decimal_value(self.cumulative_quantity, "cumulative_quantity")
+        notional = _decimal_value(self.cumulative_notional, "cumulative_notional")
         if quantity <= 0 or notional <= 0:
             raise ValueError("cumulative fill quantity and notional must be positive")
         _aware(self.observed_at, "observed_at")
@@ -210,13 +228,13 @@ class FeeCover:
     """
 
     broker_order_id: str
-    cumulative_quantity: float
-    cumulative_notional: float
+    cumulative_quantity: Decimal
+    cumulative_notional: Decimal
 
     def __post_init__(self) -> None:
         _name(self.broker_order_id, "broker_order_id")
-        quantity = _finite(self.cumulative_quantity, "cumulative_quantity")
-        notional = _finite(self.cumulative_notional, "cumulative_notional")
+        quantity = _decimal_value(self.cumulative_quantity, "cumulative_quantity")
+        notional = _decimal_value(self.cumulative_notional, "cumulative_notional")
         if quantity <= 0 or notional <= 0:
             raise ValueError("covered fill quantity and notional must be positive")
         object.__setattr__(self, "cumulative_quantity", quantity)
@@ -239,7 +257,7 @@ class FeeRecord:
     """
 
     broker_order_ids: tuple[str, ...]
-    amount: float
+    amount: Decimal
     observed_at: datetime
     source: str = "cash_delta"
     covers: tuple[FeeCover, ...] = ()
@@ -251,7 +269,7 @@ class FeeRecord:
         for order_id in ids:
             _order_id(order_id, "broker_order_id")
         object.__setattr__(self, "broker_order_ids", tuple(sorted(ids)))
-        amount = _finite(self.amount, "fee amount")
+        amount = _decimal_value(self.amount, "fee amount")
         if amount <= 0:
             raise ValueError("fee amount must be positive")
         # Same canonical value the event identity and payload both hash/serialize.
@@ -270,13 +288,14 @@ class FeeRecord:
     def event_id(self) -> str:
         if not self.covers:
             return "fee:" + "+".join(self.broker_order_ids)
-        # Watermarks are broker-recomputed floats; rounding to six decimals before
-        # hashing keeps jitter (342.56 vs 342.56000001) from minting a spurious
-        # event — and a spurious second fee charge — while real fill growth at
-        # shares/cent precision still yields a distinct identity.
+        # Watermarks are broker-recomputed decimal observations; quantising to six
+        # decimals before hashing keeps documented sub-micro jitter (342.56 vs
+        # 342.56000001) from minting a spurious event — and a spurious second fee
+        # charge — while real fill growth at shares/cent precision still yields a
+        # distinct identity. The quantisation is explicit Decimal arithmetic.
         return "fee:" + "+".join(
-            f"{cover.broker_order_id}@{round(cover.cumulative_quantity, 6)!r}:"
-            f"{round(cover.cumulative_notional, 6)!r}"
+            f"{cover.broker_order_id}@{quantized_decimal_text(cover.cumulative_quantity)}:"
+            f"{quantized_decimal_text(cover.cumulative_notional)}"
             for cover in self.covers
         )
 
@@ -294,24 +313,24 @@ class FinancingRecord:
     """
 
     as_of: date
-    amount: float
+    amount: Decimal
     observed_at: datetime
-    short_notional: float
+    short_notional: Decimal
     days: int
     source: str = "cash_delta"
 
     def __post_init__(self) -> None:
         if type(self.as_of) is not date:
             raise TypeError("financing as_of must be a date")
-        amount = _finite(self.amount, "financing amount")
+        amount = _decimal_value(self.amount, "financing amount")
         if amount == 0:
             raise ValueError("financing amount must be non-zero")
-        object.__setattr__(self, "amount", round(amount, 6))
+        object.__setattr__(self, "amount", amount)
         _aware(self.observed_at, "observed_at")
-        notional = _finite(self.short_notional, "short_notional")
+        notional = _decimal_value(self.short_notional, "short_notional")
         if notional < 0:
             raise ValueError("short_notional must be non-negative")
-        object.__setattr__(self, "short_notional", round(notional, 6))
+        object.__setattr__(self, "short_notional", notional)
         if type(self.days) is not int or self.days < 1:
             raise ValueError("financing days must be a positive integer")
         _name(self.source, "source")
@@ -323,8 +342,8 @@ class FinancingRecord:
     def payload(self) -> dict[str, Any]:
         return {
             "as_of": self.as_of.isoformat(),
-            "amount": self.amount,
-            "short_notional": self.short_notional,
+            "amount": canonical_decimal_text(self.amount, "financing amount"),
+            "short_notional": canonical_decimal_text(self.short_notional, "short_notional"),
             "days": self.days,
             "source": self.source,
         }
@@ -339,10 +358,13 @@ class LedgerView:
     broker_orders: tuple[BrokerOrderResult, ...]
     fills: tuple[FillRecord, ...]
     positions: tuple[BrokerPosition, ...]
-    cash: float
+    cash: Decimal
     snapshot_at: datetime
     fees: tuple[FeeRecord, ...] = ()
     financing: tuple[FinancingRecord, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "cash", _decimal_value(self.cash, "ledger cash"))
 
 
 def _position_payload(position: BrokerPosition) -> dict[str, Any]:
@@ -353,10 +375,10 @@ def _position_payload(position: BrokerPosition) -> dict[str, Any]:
     }
 
 
-def snapshot_digest(positions: Sequence[BrokerPosition], cash: float) -> str:
+def snapshot_digest(positions: Sequence[BrokerPosition], cash: object) -> str:
     """Digest the authoritative snapshot facts shared with broker reconciliation."""
 
-    amount = _finite(cash, "cash")
+    amount = canonical_decimal_text(_decimal_value(cash, "cash"), "cash")
     ordered = sorted(positions, key=lambda position: position.symbol)
     return content_hash({"cash": amount, "positions": [_position_payload(p) for p in ordered]})
 
@@ -408,8 +430,12 @@ def _fill_digest(fill: FillRecord) -> str:
         {
             "broker_order_id": fill.broker_order_id,
             "intent_id": fill.intent_id,
-            "cumulative_quantity": fill.cumulative_quantity,
-            "cumulative_notional": fill.cumulative_notional,
+            "cumulative_quantity": canonical_decimal_text(
+                fill.cumulative_quantity, "cumulative_quantity"
+            ),
+            "cumulative_notional": canonical_decimal_text(
+                fill.cumulative_notional, "cumulative_notional"
+            ),
             "observed_at": _to_text(fill.observed_at),
         }
     )
@@ -481,6 +507,142 @@ def _broker_order_from_payload(payload: dict[str, Any]) -> BrokerOrderResult:
         raise PersistenceError("ledger broker-order row is invalid") from exc
 
 
+def _table_exists(db: sqlite3.Connection, name: str) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+        ).fetchone()
+        is not None
+    )
+
+
+def _stored_schema_version(db: sqlite3.Connection) -> str | None:
+    if not _table_exists(db, "ledger_meta"):
+        return None
+    row = db.execute("SELECT value FROM ledger_meta WHERE key = 'schema_version'").fetchone()
+    return row[0] if row is not None else None
+
+
+def _decode_positions(raw: str) -> tuple[BrokerPosition, ...]:
+    try:
+        loaded = json.loads(raw)
+        if not isinstance(loaded, list):
+            raise TypeError("positions must be a list")
+        return tuple(
+            BrokerPosition(
+                symbol=item["symbol"],
+                quantity=item["quantity"],
+                market_price=item["market_price"],
+            )
+            for item in loaded
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PersistenceError("ledger positions payload is invalid") from exc
+
+
+def _migrate_v1_fills(db: sqlite3.Connection) -> None:
+    rows = db.execute(
+        "SELECT fill_id, broker_order_id, intent_id, cumulative_quantity, cumulative_notional, "
+        "observed_at FROM fills ORDER BY fill_id"
+    ).fetchall()
+    db.execute("ALTER TABLE fills RENAME TO fills_v1")
+    db.execute(
+        "CREATE TABLE fills ("
+        "fill_id INTEGER PRIMARY KEY AUTOINCREMENT, broker_order_id TEXT NOT NULL, "
+        "intent_id TEXT NOT NULL, cumulative_quantity TEXT NOT NULL, "
+        "cumulative_notional TEXT NOT NULL, observed_at TEXT NOT NULL, sha256 TEXT NOT NULL)"
+    )
+    for row in rows:
+        try:
+            fill = FillRecord(
+                broker_order_id=row["broker_order_id"],
+                intent_id=row["intent_id"],
+                cumulative_quantity=row["cumulative_quantity"],
+                cumulative_notional=row["cumulative_notional"],
+                observed_at=_from_text(row["observed_at"]),
+            )
+            quantity = canonical_decimal_text(fill.cumulative_quantity, "cumulative_quantity")
+            notional = canonical_decimal_text(fill.cumulative_notional, "cumulative_notional")
+        except (TypeError, ValueError) as exc:
+            raise PersistenceError("ledger v1 fill rows cannot be migrated exactly") from exc
+        db.execute(
+            "INSERT INTO fills (fill_id, broker_order_id, intent_id, cumulative_quantity, "
+            "cumulative_notional, observed_at, sha256) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                row["fill_id"],
+                row["broker_order_id"],
+                row["intent_id"],
+                quantity,
+                notional,
+                row["observed_at"],
+                _fill_digest(fill),
+            ),
+        )
+    db.execute("DROP TABLE fills_v1")
+    db.execute("CREATE INDEX IF NOT EXISTS fills_by_order ON fills(broker_order_id)")
+
+
+def _migrate_v1_positions(db: sqlite3.Connection) -> None:
+    rows = db.execute(
+        "SELECT snapshot_id, is_baseline, positions, cash, observed_at, run_id "
+        "FROM positions_snapshot ORDER BY snapshot_id"
+    ).fetchall()
+    db.execute("ALTER TABLE positions_snapshot RENAME TO positions_snapshot_v1")
+    db.execute(
+        "CREATE TABLE positions_snapshot ("
+        "snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "is_baseline INTEGER NOT NULL CHECK (is_baseline IN (0, 1)), positions TEXT NOT NULL, "
+        "cash TEXT NOT NULL, sha256 TEXT NOT NULL, observed_at TEXT NOT NULL, run_id TEXT NOT NULL)"
+    )
+    for row in rows:
+        positions = _decode_positions(row["positions"])
+        cash = canonical_decimal_text(row["cash"], "cash")
+        db.execute(
+            "INSERT INTO positions_snapshot "
+            "(snapshot_id, is_baseline, positions, cash, sha256, observed_at, run_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                row["snapshot_id"],
+                row["is_baseline"],
+                row["positions"],
+                cash,
+                snapshot_digest(positions, cash),
+                row["observed_at"],
+                row["run_id"],
+            ),
+        )
+    db.execute("DROP TABLE positions_snapshot_v1")
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS positions_one_baseline "
+        "ON positions_snapshot(is_baseline) WHERE is_baseline = 1"
+    )
+
+
+def _migrate_v1_navs(db: sqlite3.Connection) -> None:
+    rows = db.execute("SELECT session, nav, observed_at FROM nav_daily ORDER BY session").fetchall()
+    db.execute("ALTER TABLE nav_daily RENAME TO nav_daily_v1")
+    db.execute(
+        "CREATE TABLE nav_daily ("
+        "session TEXT PRIMARY KEY, nav TEXT NOT NULL, observed_at TEXT NOT NULL)"
+    )
+    for row in rows:
+        db.execute(
+            "INSERT INTO nav_daily (session, nav, observed_at) VALUES (?, ?, ?)",
+            (row["session"], canonical_decimal_text(row["nav"], "nav"), row["observed_at"]),
+        )
+    db.execute("DROP TABLE nav_daily_v1")
+
+
+def _migrate_v1_precision(db: sqlite3.Connection) -> None:
+    if _table_exists(db, "fills"):
+        _migrate_v1_fills(db)
+    if _table_exists(db, "positions_snapshot"):
+        _migrate_v1_positions(db)
+    if _table_exists(db, "nav_daily"):
+        _migrate_v1_navs(db)
+    db.execute("UPDATE ledger_meta SET value = ? WHERE key = 'schema_version'", (_SCHEMA_VERSION,))
+
+
 class LedgerStore:
     """One SQLite file per verified paper account; writes are append-only and atomic."""
 
@@ -493,6 +655,19 @@ class LedgerStore:
             raise ValueError("ledger requires an absolute, persistent SQLite file path")
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
+            version = _stored_schema_version(db)
+            if version == "1":
+                db.execute("BEGIN IMMEDIATE")
+                try:
+                    _migrate_v1_precision(db)
+                except BaseException:
+                    if db.in_transaction:
+                        db.execute("ROLLBACK")
+                    raise
+                else:
+                    db.execute("COMMIT")
+            elif version not in (None, _SCHEMA_VERSION):
+                raise PersistenceError(f"unsupported ledger schema version {version!r}")
             db.executescript(_SCHEMA)
         with self._write() as db:
             expected = {
@@ -788,7 +963,8 @@ class LedgerStore:
                 is None
             ):
                 raise ValueError("fill requires a directly observed broker order")
-            if fill.cumulative_quantity > order.quantity + QUANTITY_TOLERANCE:
+            approved_quantity = _decimal_value(order.quantity, "approved quantity")
+            if fill.cumulative_quantity > approved_quantity + QUANTITY_TOLERANCE_DECIMAL:
                 raise ValueError("fill quantity exceeds the approved order quantity")
             latest = db.execute(
                 "SELECT cumulative_quantity, cumulative_notional FROM fills "
@@ -796,24 +972,17 @@ class LedgerStore:
                 (fill.broker_order_id,),
             ).fetchone()
             if latest is not None:
-                quantity = latest["cumulative_quantity"]
-                notional = latest["cumulative_notional"]
-                if fill.cumulative_quantity < quantity - QUANTITY_TOLERANCE:
+                quantity = _decimal_value(latest["cumulative_quantity"], "cumulative_quantity")
+                notional = _decimal_value(latest["cumulative_notional"], "cumulative_notional")
+                if quantity - fill.cumulative_quantity > QUANTITY_TOLERANCE_DECIMAL:
                     raise LedgerConflictError("cumulative fill quantity cannot decrease")
-                if math.isclose(
-                    fill.cumulative_quantity, quantity, rel_tol=0.0, abs_tol=QUANTITY_TOLERANCE
-                ):
-                    if math.isclose(
-                        fill.cumulative_notional,
-                        notional,
-                        rel_tol=1e-9,
-                        abs_tol=_NOTIONAL_TOLERANCE,
-                    ):
+                if abs(fill.cumulative_quantity - quantity) <= QUANTITY_TOLERANCE_DECIMAL:
+                    if abs(fill.cumulative_notional - notional) <= _NOTIONAL_TOLERANCE:
                         return
                     raise LedgerConflictError(
                         "same filled quantity with a different price conflicts"
                     )
-                if fill.cumulative_notional < notional - _NOTIONAL_TOLERANCE:
+                if notional - fill.cumulative_notional > _NOTIONAL_TOLERANCE:
                     raise LedgerConflictError("cumulative fill notional cannot decrease")
             db.execute(
                 "INSERT INTO fills (broker_order_id, intent_id, cumulative_quantity, "
@@ -821,8 +990,8 @@ class LedgerStore:
                 (
                     fill.broker_order_id,
                     fill.intent_id,
-                    fill.cumulative_quantity,
-                    fill.cumulative_notional,
+                    canonical_decimal_text(fill.cumulative_quantity, "cumulative_quantity"),
+                    canonical_decimal_text(fill.cumulative_notional, "cumulative_notional"),
                     _to_text(fill.observed_at),
                     _fill_digest(fill),
                 ),
@@ -832,7 +1001,7 @@ class LedgerStore:
         self,
         *,
         positions: tuple[BrokerPosition, ...],
-        cash: float,
+        cash: object,
         observed_at: datetime,
         run_id: str,
     ) -> str:
@@ -844,7 +1013,7 @@ class LedgerStore:
             if position.symbol in seen:
                 raise ValueError("snapshot positions must have unique symbols")
             seen.add(position.symbol)
-        amount = _finite(cash, "cash")
+        amount = canonical_decimal_text(_decimal_value(cash, "cash"), "cash")
         observed = _to_text(_aware(observed_at, "observed_at"))
         run = _name(run_id, "run_id")
         digest = snapshot_digest(positions, amount)
@@ -877,11 +1046,11 @@ class LedgerStore:
             )
         return digest
 
-    def record_nav(self, *, session: date, nav: float, observed_at: datetime) -> None:
+    def record_nav(self, *, session: date, nav: object, observed_at: datetime) -> None:
         if type(session) is not date:
             raise ValueError("nav session must be a date")
-        amount = _finite(nav, "nav")
-        if amount < 0:
+        amount = canonical_decimal_text(_decimal_value(nav, "nav"), "nav")
+        if _decimal_value(amount, "nav") < 0:
             raise ValueError("nav must be non-negative")
         observed = _to_text(_aware(observed_at, "observed_at"))
         with self._write() as db:
@@ -897,12 +1066,14 @@ class LedgerStore:
                 (session.isoformat(), amount, observed),
             )
 
-    def navs(self) -> tuple[tuple[date, float], ...]:
+    def navs(self) -> tuple[tuple[date, Decimal], ...]:
         """Recorded daily NAV rows, oldest first."""
 
         with self._read() as db:
             rows = db.execute("SELECT session, nav FROM nav_daily ORDER BY session").fetchall()
-        return tuple((date.fromisoformat(r["session"]), float(r["nav"])) for r in rows)
+        return tuple(
+            (date.fromisoformat(r["session"]), _decimal_value(r["nav"], "nav")) for r in rows
+        )
 
     def record_fee(self, fee: FeeRecord, *, intent_ids: tuple[str, ...]) -> None:
         """Append one fee event; the same fee recorded twice is a no-op.
@@ -920,23 +1091,25 @@ class LedgerStore:
         payload: dict[str, Any] = {
             "broker_order_ids": list(fee.broker_order_ids),
             "intent_ids": sorted(intent_ids),
-            "amount": fee.amount,
+            "amount": canonical_decimal_text(fee.amount, "fee amount"),
             "source": fee.source,
         }
         if fee.covers:
             payload["covers"] = [
                 {
                     "broker_order_id": cover.broker_order_id,
-                    "cumulative_quantity": cover.cumulative_quantity,
-                    "cumulative_notional": cover.cumulative_notional,
+                    "cumulative_quantity": canonical_decimal_text(
+                        cover.cumulative_quantity, "cumulative_quantity"
+                    ),
+                    "cumulative_notional": canonical_decimal_text(
+                        cover.cumulative_notional, "cumulative_notional"
+                    ),
                 }
                 for cover in fee.covers
             ]
         with self._write() as db:
             if (
-                db.execute(
-                    "SELECT 1 FROM positions_snapshot WHERE is_baseline = 1"
-                ).fetchone()
+                db.execute("SELECT 1 FROM positions_snapshot WHERE is_baseline = 1").fetchone()
                 is None
             ):
                 raise PersistenceError("ledger has no baseline snapshot")
@@ -992,9 +1165,7 @@ class LedgerStore:
             raise TypeError("record_financing requires a FinancingRecord")
         with self._write() as db:
             if (
-                db.execute(
-                    "SELECT 1 FROM positions_snapshot WHERE is_baseline = 1"
-                ).fetchone()
+                db.execute("SELECT 1 FROM positions_snapshot WHERE is_baseline = 1").fetchone()
                 is None
             ):
                 raise PersistenceError("ledger has no baseline snapshot")
@@ -1167,8 +1338,7 @@ class LedgerStore:
                 (EVENT_FINANCING,),
             ).fetchall()
         fees = tuple(
-            self._fee_from_event(event)
-            for event in (self._event_row(row) for row in fee_rows)
+            self._fee_from_event(event) for event in (self._event_row(row) for row in fee_rows)
         )
         financing = tuple(
             self._financing_from_event(event)
@@ -1249,9 +1419,9 @@ class LedgerStore:
         try:
             record = FinancingRecord(
                 as_of=date.fromisoformat(payload["as_of"]),
-                amount=float(payload["amount"]),
+                amount=payload["amount"],
                 observed_at=_from_text(event["occurred_at"]),
-                short_notional=float(payload["short_notional"]),
+                short_notional=payload["short_notional"],
                 days=int(payload["days"]),
                 source=payload["source"],
             )
@@ -1267,7 +1437,7 @@ class LedgerStore:
         try:
             fee = FeeRecord(
                 broker_order_ids=tuple(payload["broker_order_ids"]),
-                amount=float(payload["amount"]),
+                amount=payload["amount"],
                 observed_at=_from_text(event["occurred_at"]),
                 source=payload["source"],
                 covers=tuple(
@@ -1282,28 +1452,16 @@ class LedgerStore:
         except (KeyError, TypeError, ValueError) as exc:
             raise PersistenceError("ledger fee event is invalid") from exc
         if fee.event_id != event["event_id"]:
-            raise PersistenceError(
-                "ledger fee event id does not match its recorded fill identity"
-            )
+            raise PersistenceError("ledger fee event id does not match its recorded fill identity")
         return fee
 
     @staticmethod
-    def _snapshot_row(row: sqlite3.Row) -> tuple[tuple[BrokerPosition, ...], float]:
+    def _snapshot_row(row: sqlite3.Row) -> tuple[tuple[BrokerPosition, ...], Decimal]:
         try:
-            loaded = json.loads(row["positions"])
-            if not isinstance(loaded, list):
-                raise TypeError("positions must be a list")
-            positions = tuple(
-                BrokerPosition(
-                    symbol=item["symbol"],
-                    quantity=item["quantity"],
-                    market_price=item["market_price"],
-                )
-                for item in loaded
-            )
+            positions = _decode_positions(row["positions"])
             if len({position.symbol for position in positions}) != len(positions):
                 raise ValueError("duplicate snapshot symbols")
-            cash = _finite(row["cash"], "cash")
+            cash = _decimal_value(row["cash"], "cash")
         except (KeyError, TypeError, ValueError) as exc:
             raise PersistenceError("ledger baseline snapshot is invalid") from exc
         if snapshot_digest(positions, cash) != row["sha256"]:

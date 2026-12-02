@@ -7,6 +7,7 @@ import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -520,7 +521,7 @@ def test_fee_events_persist_project_and_never_double_charge(tmp_path: Path):
     reopened = LedgerStore(store._path, account=ACCOUNT)
     assert reopened.view().fees == (fee,)
     (event,) = [e for e in reopened.events() if e["kind"] == "fees"]
-    assert event["payload"]["amount"] == 1.98
+    assert event["payload"]["amount"] == "1.98"
     with pytest.raises(LedgerConflictError):
         reopened.record_fee(
             FeeRecord(broker_order_ids=("B1",), amount=0.5, observed_at=T1), intent_ids=("a",)
@@ -549,12 +550,10 @@ def test_further_fees_per_fill_generation_are_durable_and_idempotent(tmp_path: P
     reopened = LedgerStore(tmp_path / "ledger.sqlite", account=ACCOUNT)
     assert reopened.view().fees == (first, grown)
     (event,) = [
-        e
-        for e in reopened.events()
-        if e["kind"] == "fees" and e["event_id"] != first.event_id
+        e for e in reopened.events() if e["kind"] == "fees" and e["event_id"] != first.event_id
     ]
     assert event["payload"]["covers"] == [
-        {"broker_order_id": "B1", "cumulative_quantity": 4.0, "cumulative_notional": 1000.0}
+        {"broker_order_id": "B1", "cumulative_quantity": "4", "cumulative_notional": "1000"}
     ]
 
     # The same covered fill under a different amount conflicts on the event id.
@@ -596,7 +595,7 @@ def test_further_fees_per_fill_generation_are_durable_and_idempotent(tmp_path: P
             FeeRecord(broker_order_ids=("B1",), amount=0.50, observed_at=T2),
             intent_ids=("a",),
         )
-    assert [f.amount for f in store.view().fees] == [0.99, 0.99]
+    assert [f.amount for f in store.view().fees] == [Decimal("0.99"), Decimal("0.99")]
 
 
 def test_covered_fee_follows_a_legacy_unattributed_fee(tmp_path: Path):
@@ -662,8 +661,9 @@ def test_fee_event_id_must_match_its_recorded_fill_identity(tmp_path: Path):
         {
             "broker_order_ids": ("B1",),
             "amount": 1.0,
-            "covers": ({"broker_order_id": "B1", "cumulative_quantity": 1.0,
-                        "cumulative_notional": 250.0},),
+            "covers": (
+                {"broker_order_id": "B1", "cumulative_quantity": 1.0, "cumulative_notional": 250.0},
+            ),
         },
     ],
 )
@@ -679,3 +679,50 @@ def test_invalid_fee_records_are_refused(kwargs: dict):
 def test_invalid_fee_covers_are_refused(quantity: float, notional: float):
     with pytest.raises(ValueError):
         FeeCover("B1", quantity, notional)
+
+
+def test_fill_and_cash_decimal_values_round_trip_as_exact_text(tmp_path: Path):
+    store, intent = seeded(tmp_path)
+    store.record_broker_order(accepted(intent.intent_id), observed_at=T1)
+    fill = FillRecord(
+        "B-1",
+        intent.intent_id,
+        Decimal("4.1"),
+        Decimal("400.25"),
+        T1,
+    )
+    store.record_fill(fill)
+
+    with sqlite3.connect(tmp_path / "ledger.sqlite") as db:
+        row = db.execute(
+            "SELECT cumulative_quantity, cumulative_notional, "
+            "typeof(cumulative_quantity), typeof(cumulative_notional) FROM fills"
+        ).fetchone()
+        cash_row = db.execute("SELECT cash, typeof(cash) FROM positions_snapshot").fetchone()
+
+    assert row == ("4.1", "400.25", "text", "text")
+    assert cash_row == ("10000", "text")
+    reopened = LedgerStore(tmp_path / "ledger.sqlite", account=ACCOUNT)
+    assert reopened.view().fills == (fill,)
+    assert isinstance(reopened.view().fills[0].cumulative_notional, Decimal)
+    assert isinstance(reopened.view().cash, Decimal)
+
+
+def test_fee_amounts_and_cover_watermarks_serialize_as_decimal_text(tmp_path: Path):
+    store = baselined(tmp_path)
+    fee = FeeRecord(
+        broker_order_ids=("B1",),
+        amount=Decimal("0.99"),
+        observed_at=T1,
+        covers=(FeeCover("B1", Decimal("4.1"), Decimal("1000.25")),),
+    )
+    store.record_fee(fee, intent_ids=("a",))
+
+    (event,) = [e for e in store.events() if e["kind"] == "fees"]
+    assert event["payload"]["amount"] == "0.99"
+    assert event["payload"]["covers"] == [
+        {"broker_order_id": "B1", "cumulative_quantity": "4.1", "cumulative_notional": "1000.25"}
+    ]
+    reopened = LedgerStore(tmp_path / "ledger.sqlite", account=ACCOUNT)
+    assert reopened.view().fees == (fee,)
+    assert isinstance(reopened.view().fees[0].amount, Decimal)

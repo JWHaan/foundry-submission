@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields, is_dataclass
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
@@ -16,8 +16,14 @@ from foundry.broker.reader import validate_broker_order
 from foundry.cloud.execution_contract import PaperAccountContext
 from foundry.core.enums import BrokerOrderStatus, OrderSide
 from foundry.core.ids import canonical_json, content_hash
+from foundry.core.money import (
+    NOTIONAL_TOLERANCE_DECIMAL,
+    QUANTITY_TOLERANCE_DECIMAL,
+    ZERO_DECIMAL,
+    canonical_decimal_text,
+    exact_decimal,
+)
 from foundry.domain.order import (
-    QUANTITY_TOLERANCE,
     BrokerOrderResult,
     BrokerPosition,
     OrderIntent,
@@ -39,19 +45,19 @@ CLAIM_GRACE = timedelta(minutes=10)
 #: and derived cash, and ``CENT_ROUNDING_PER_FILL`` half a cent per contributing fill.
 #: Real fees ($0.99 or more per order observed) are far larger, so they still break and are
 #: inferred by ``infer_fee``.
-CENT_ROUNDING_BASE = 0.02
-CENT_ROUNDING_PER_FILL = 0.005
+CENT_ROUNDING_BASE = Decimal("0.02")
+CENT_ROUNDING_PER_FILL = Decimal("0.005")
 #: Per-fill fee cap for cash-delta fee inference: $5 or 0.5% of fill notional, whichever
 #: is larger. The Spike-1 fill (2 AAPL, $697.14) was charged $0.99.
-FEE_CAP_FLOOR = 5.0
-FEE_CAP_RATE = 0.005
+FEE_CAP_FLOOR = Decimal("5")
+FEE_CAP_RATE = Decimal("0.005")
 #: Non-trade cash adjustments (short borrow/financing fees, interest). Moomoo books them
 #: straight to cash with no order row: 11-25 to 11-27 cash fell $5.82 with no order on
 #: $29.6k short (about 3.6% a year). ``infer_financing`` accepts a day with no new fill
 #: only within short notional x this annual ceiling x calendar days since the last
 #: recorded cash event, plus a small floor for mark-timing jitter in the derived cash.
-FINANCING_RATE_CAP = 0.10
-FINANCING_FLOOR = 0.50
+FINANCING_RATE_CAP = Decimal("0.10")
+FINANCING_FLOOR = Decimal("0.50")
 #: Clock skew allowed between injected now and observed timestamps.
 CLOCK_SKEW = timedelta(minutes=5)
 
@@ -77,7 +83,7 @@ class BrokerView:
     account: PaperAccountContext
     positions: tuple[BrokerPosition, ...]
     orders: tuple[BrokerOrderResult, ...]
-    cash: float
+    cash: Decimal
     observed_at: datetime
 
     def __post_init__(self) -> None:
@@ -91,10 +97,7 @@ class BrokerView:
         for order in self.orders:
             if not isinstance(order, BrokerOrderResult):
                 raise TypeError("broker view orders must be BrokerOrderResult records")
-        if isinstance(self.cash, bool) or not isinstance(self.cash, int | float):
-            raise TypeError("broker view cash must be numeric")
-        if not math.isfinite(self.cash):
-            raise ValueError("broker view cash must be finite")
+        object.__setattr__(self, "cash", exact_decimal(self.cash, "broker view cash"))
         _aware(self.observed_at, "broker view observed_at")
 
 
@@ -106,9 +109,9 @@ class _Facts:
     intent_id: str
     symbol: str
     side: OrderSide
-    quantity: float
-    filled_quantity: float
-    filled_price: float | None
+    quantity: Decimal
+    filled_quantity: Decimal
+    filled_price: Decimal | None
 
 
 class _InvalidOrder(ValueError):
@@ -123,12 +126,8 @@ def _aware(value: object, name: str) -> datetime:
     return value
 
 
-def _number(value: object, name: str, *, positive: bool = False) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise TypeError(f"{name} must be a number")
-    number = float(value)
-    if not math.isfinite(number):
-        raise ValueError(f"{name} must be finite")
+def _number(value: object, name: str, *, positive: bool = False) -> Decimal:
+    number = exact_decimal(value, name)
     if positive and number <= 0:
         raise ValueError(f"{name} must be positive")
     return number
@@ -145,6 +144,8 @@ def _canonical(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, date):
         return value.isoformat()
+    if isinstance(value, Decimal):
+        return canonical_decimal_text(value)
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     if isinstance(value, Mapping):
@@ -235,7 +236,8 @@ def _facts(order: BrokerOrderResult, approved: PaperOrder) -> _Facts:
         raise _InvalidOrder("broker order symbol disagrees with the approved order")
     if side != approved.side.value:
         raise _InvalidOrder("broker order side disagrees with the approved order")
-    if abs(quantity - approved.quantity) > QUANTITY_TOLERANCE:
+    approved_quantity = _number(approved.quantity, "approved quantity", positive=True)
+    if abs(quantity - approved_quantity) > QUANTITY_TOLERANCE_DECIMAL:
         raise _InvalidOrder("broker order quantity disagrees with the approved order")
     if state == "filled" and filled is None:
         raise _InvalidOrder("filled broker order has no cumulative fill")
@@ -244,9 +246,9 @@ def _facts(order: BrokerOrderResult, approved: PaperOrder) -> _Facts:
     if filled is not None:
         filled = _number(filled, "filled_quantity", positive=True)
         price = _number(price, "average_fill_price", positive=True)
-        if filled > approved.quantity + QUANTITY_TOLERANCE:
+        if filled > approved_quantity + QUANTITY_TOLERANCE_DECIMAL:
             raise _InvalidOrder("broker fill quantity exceeds the approved quantity")
-        if filled > quantity + QUANTITY_TOLERANCE:
+        if filled > quantity + QUANTITY_TOLERANCE_DECIMAL:
             raise _InvalidOrder("broker fill quantity exceeds the order quantity")
     broker_order_id = order.broker_order_id
     if not isinstance(broker_order_id, str) or not broker_order_id.strip():
@@ -257,12 +259,12 @@ def _facts(order: BrokerOrderResult, approved: PaperOrder) -> _Facts:
         symbol=symbol,
         side=approved.side,
         quantity=quantity,
-        filled_quantity=filled or 0.0,
+        filled_quantity=filled if filled is not None else ZERO_DECIMAL,
         filled_price=price if filled is not None else None,
     )
 
 
-def _stored_fill(fill: object) -> tuple[str, str, float, float]:
+def _stored_fill(fill: object) -> tuple[str, str, Decimal, Decimal]:
     names = (
         "broker_order_id",
         "intent_id",
@@ -288,9 +290,9 @@ def _stored_fill(fill: object) -> tuple[str, str, float, float]:
 
 
 def _effective_fill(
-    facts: _Facts, stored: tuple[str, str, float, float] | None, breaks: list[ReconBreak]
-) -> tuple[float, float] | None:
-    """Return (cumulative quantity, cumulative price), preferring newer broker truth."""
+    facts: _Facts, stored: tuple[str, str, Decimal, Decimal] | None, breaks: list[ReconBreak]
+) -> tuple[Decimal, Decimal] | None:
+    """Return (cumulative quantity, cumulative notional), preferring newer broker truth."""
 
     if stored is None:
         if facts.filled_quantity <= 0:
@@ -304,7 +306,7 @@ def _effective_fill(
                 )
             )
             return None
-        return facts.filled_quantity, facts.filled_price
+        return facts.filled_quantity, facts.filled_quantity * facts.filled_price
     _, stored_intent, stored_qty, stored_notional = stored
     if stored_intent != facts.intent_id:
         breaks.append(
@@ -316,7 +318,7 @@ def _effective_fill(
         )
         return None
     broker_qty = facts.filled_quantity
-    if broker_qty < stored_qty - QUANTITY_TOLERANCE:
+    if stored_qty - broker_qty > QUANTITY_TOLERANCE_DECIMAL:
         breaks.append(
             ReconBreak(
                 break_type=ReconBreakType.ORDER_ORPHAN,
@@ -328,10 +330,12 @@ def _effective_fill(
             )
         )
         return None
-    stored_price = stored_notional / stored_qty
-    if abs(broker_qty - stored_qty) <= QUANTITY_TOLERANCE:
-        if facts.filled_price is None or not math.isclose(
-            facts.filled_price, stored_price, rel_tol=0.0, abs_tol=1e-9
+    if abs(broker_qty - stored_qty) <= QUANTITY_TOLERANCE_DECIMAL:
+        broker_notional = (
+            facts.filled_price * stored_qty if facts.filled_price is not None else None
+        )
+        if broker_notional is None or abs(broker_notional - stored_notional) > (
+            NOTIONAL_TOLERANCE_DECIMAL
         ):
             breaks.append(
                 ReconBreak(
@@ -341,7 +345,7 @@ def _effective_fill(
                 )
             )
             return None
-        return stored_qty, stored_price
+        return stored_qty, stored_notional
     if facts.filled_price is None:
         breaks.append(
             ReconBreak(
@@ -351,7 +355,7 @@ def _effective_fill(
             )
         )
         return None
-    return broker_qty, facts.filled_price
+    return broker_qty, broker_qty * facts.filled_price
 
 
 def _session_closed(session: date, now: datetime) -> bool:
@@ -385,7 +389,7 @@ def reconcile_views(
     return _reconcile(ledger_view, broker_view, now, run=run, session_scope=session_scope)[0]
 
 
-def cash_rounding_allowance(fill_count: int) -> float:
+def cash_rounding_allowance(fill_count: int) -> Decimal:
     """Most broker cash may differ from the projection through cent rounding alone."""
 
     return CENT_ROUNDING_BASE + CENT_ROUNDING_PER_FILL * fill_count
@@ -445,7 +449,7 @@ def _reconcile(
     unmatched: list[str] = []
     matched_intents: set[str] = set()
     used_order_ids: set[str] = set()
-    contributions: list[tuple[str, float, float]] = []  # symbol, signed qty, signed cash
+    contributions: list[tuple[str, Decimal, Decimal]] = []  # symbol, signed qty, signed cash
 
     recorded_by_intent: dict[str, str] = {}
     recorded_by_id: dict[str, str | None] = {}
@@ -480,11 +484,7 @@ def _reconcile(
             # EOD reconciles the whole session under its own run id; the claims belong
             # to the cycle run that placed them (11-24: matching on the EOD id made
             # every order "unmatched" and tripped the kill switch on a clean day).
-            or (
-                run is not None
-                and not session_scope
-                and submissions[reason].run_id != run.run_id
-            )
+            or (run is not None and not session_scope and submissions[reason].run_id != run.run_id)
         ):
             label = order.broker_order_id or (
                 f"unidentified-order-at-{order.received_at.isoformat()}"
@@ -558,9 +558,9 @@ def _reconcile(
             )
         effective = _effective_fill(facts, stored.get(facts.broker_order_id), breaks)
         if effective is not None:
-            quantity, price = effective
-            sign = 1.0 if facts.side is OrderSide.BUY else -1.0
-            contributions.append((facts.symbol, sign * quantity, -sign * quantity * price))
+            quantity, notional = effective
+            sign = Decimal(1) if facts.side is OrderSide.BUY else Decimal(-1)
+            contributions.append((facts.symbol, sign * quantity, -sign * notional))
 
     for broker_order_id, record in stored.items():
         _, intent_id, quantity, notional = record
@@ -576,7 +576,8 @@ def _reconcile(
                 )
             )
             continue
-        if quantity > order.quantity + QUANTITY_TOLERANCE:
+        approved_quantity = exact_decimal(order.quantity, "approved quantity")
+        if quantity > approved_quantity + QUANTITY_TOLERANCE_DECIMAL:
             breaks.append(
                 ReconBreak(
                     break_type=ReconBreakType.ORDER_ORPHAN,
@@ -585,10 +586,8 @@ def _reconcile(
                 )
             )
             continue
-        sign = 1.0 if order.side is OrderSide.BUY else -1.0
-        contributions.append(
-            (order.symbol, sign * quantity, -sign * quantity * (notional / quantity))
-        )
+        sign = Decimal(1) if order.side is OrderSide.BUY else Decimal(-1)
+        contributions.append((order.symbol, sign * quantity, -sign * notional))
 
     terminal: set[str] = set()
     for order in lv.broker_orders:
@@ -641,27 +640,29 @@ def _reconcile(
                 )
             )
 
-    expected: dict[str, float] = {}
+    expected: dict[str, Decimal] = {}
     for position in lv.positions:
-        expected[position.symbol] = expected.get(position.symbol, 0.0) + position.quantity
+        quantity = exact_decimal(position.quantity, "ledger position quantity")
+        expected[position.symbol] = expected.get(position.symbol, ZERO_DECIMAL) + quantity
     expected_cash = (
-        float(lv.cash)
-        - sum(fee.amount for fee in getattr(lv, "fees", ()))
-        - sum(item.amount for item in getattr(lv, "financing", ()))
+        exact_decimal(lv.cash, "ledger cash")
+        - sum((fee.amount for fee in getattr(lv, "fees", ())), ZERO_DECIMAL)
+        - sum((item.amount for item in getattr(lv, "financing", ())), ZERO_DECIMAL)
     )
     for symbol, quantity, cash in contributions:
-        expected[symbol] = expected.get(symbol, 0.0) + quantity
+        expected[symbol] = expected.get(symbol, ZERO_DECIMAL) + quantity
         expected_cash += cash
 
-    actual: dict[str, float] = {}
+    actual: dict[str, Decimal] = {}
     for position in broker_view.positions:
-        actual[position.symbol] = actual.get(position.symbol, 0.0) + position.quantity
+        quantity = exact_decimal(position.quantity, "broker position quantity")
+        actual[position.symbol] = actual.get(position.symbol, ZERO_DECIMAL) + quantity
 
     positions_match = True
     for symbol in sorted(set(expected) | set(actual)):
-        projected = expected.get(symbol, 0.0)
-        observed = actual.get(symbol, 0.0)
-        if abs(projected - observed) > QUANTITY_TOLERANCE:
+        projected = expected.get(symbol, ZERO_DECIMAL)
+        observed = actual.get(symbol, ZERO_DECIMAL)
+        if abs(projected - observed) > QUANTITY_TOLERANCE_DECIMAL:
             positions_match = False
             breaks.append(
                 ReconBreak(
@@ -670,14 +671,15 @@ def _reconcile(
                     detail=f"ledger projects {projected} shares, broker reports {observed}",
                 )
             )
-    if abs(expected_cash - float(broker_view.cash)) > cash_rounding_allowance(len(contributions)):
+
+    if abs(expected_cash - broker_view.cash) > cash_rounding_allowance(len(contributions)):
         breaks.append(
             ReconBreak(
                 break_type=ReconBreakType.CASH_MISMATCH,
                 symbol=None,
                 detail=(
                     f"ledger projects cash {expected_cash:.6f}, "
-                    f"broker reports {float(broker_view.cash):.6f}"
+                    f"broker reports {broker_view.cash:.6f}"
                 ),
             )
         )
@@ -695,10 +697,11 @@ def _reconcile(
     return recon, expected_cash, len(contributions)
 
 
-def fee_cap(notional: float) -> float:
+def fee_cap(notional: object) -> Decimal:
     """Most a single fill may be charged before the shortfall counts as a cash break."""
 
-    return max(FEE_CAP_FLOOR, FEE_CAP_RATE * abs(notional))
+    notional_decimal = exact_decimal(notional, "notional")
+    return max(FEE_CAP_FLOOR, FEE_CAP_RATE * abs(notional_decimal))
 
 
 def infer_fee(
@@ -731,14 +734,14 @@ def infer_fee(
         return None
     if {b.break_type for b in recon.breaks} != {ReconBreakType.CASH_MISMATCH}:
         return None
-    shortfall = expected_cash - float(broker_view.cash)
+    shortfall = expected_cash - broker_view.cash
     if shortfall <= cash_rounding_allowance(fill_count):
         return None
     charged = {o for fee in getattr(ledger_view, "fees", ()) for o in fee.broker_order_ids}
     intents = {intent.intent_id for intent in ledger_view.intents}
     costed = {fill.broker_order_id: fill for fill in ledger_view.fills}
     fresh: list[FeeCover] = []
-    cap = 0.0
+    cap = ZERO_DECIMAL
     for order in broker_view.orders:
         if not (
             order.broker_order_id
@@ -747,44 +750,50 @@ def infer_fee(
             and order.average_fill_price
         ):
             continue
-        notional = order.filled_quantity * order.average_fill_price
+        filled = exact_decimal(order.filled_quantity, "filled_quantity")
+        price = exact_decimal(order.average_fill_price, "average_fill_price")
+        notional = filled * price
         cover = FeeCover(
             broker_order_id=str(order.broker_order_id),
-            cumulative_quantity=order.filled_quantity,
+            cumulative_quantity=filled,
             cumulative_notional=notional,
         )
         if order.broker_order_id in charged:
             prior = costed.get(order.broker_order_id)
-            if (
-                prior is None
-                or order.filled_quantity <= prior.cumulative_quantity + QUANTITY_TOLERANCE
-            ):
+            if prior is None or filled <= prior.cumulative_quantity + QUANTITY_TOLERANCE_DECIMAL:
                 continue
-            notional = max(notional - prior.cumulative_notional, 0.0)
+            notional = max(notional - prior.cumulative_notional, ZERO_DECIMAL)
         fresh.append(cover)
         cap += fee_cap(notional)
     if not fresh or shortfall > cap:
         return None
     return FeeRecord(
         broker_order_ids=tuple(cover.broker_order_id for cover in fresh),
-        amount=round(shortfall, 6),
+        amount=shortfall,
         observed_at=broker_view.observed_at,
         covers=tuple(fresh),
     )
 
 
-def short_notional(broker_view: BrokerView) -> float:
+def short_notional(broker_view: BrokerView) -> Decimal:
     """Gross market value of the short positions the broker reports."""
 
     return sum(
-        abs(p.quantity) * p.market_price for p in broker_view.positions if p.quantity < 0
+        (
+            abs(exact_decimal(p.quantity, "position quantity"))
+            * exact_decimal(p.market_price, "position market price")
+            for p in broker_view.positions
+            if p.quantity < 0
+        ),
+        ZERO_DECIMAL,
     )
 
 
-def financing_cap(notional: float, days: int) -> float:
+def financing_cap(notional: object, days: int) -> Decimal:
     """Most non-trade cash movement accepted over ``days`` on ``notional`` short."""
 
-    return FINANCING_FLOOR + notional * FINANCING_RATE_CAP * days / 365
+    notional_decimal = exact_decimal(notional, "short notional")
+    return FINANCING_FLOOR + notional_decimal * FINANCING_RATE_CAP * days / Decimal(365)
 
 
 def _last_cash_event(ledger_view: LedgerView) -> datetime:
@@ -824,12 +833,13 @@ def infer_financing(
         if not order.filled_quantity:
             continue
         prior = stored.get(order.broker_order_id or "")
-        if prior is None or order.filled_quantity > prior.cumulative_quantity + QUANTITY_TOLERANCE:
+        filled = exact_decimal(order.filled_quantity, "filled_quantity")
+        if prior is None or filled > prior.cumulative_quantity + QUANTITY_TOLERANCE_DECIMAL:
             return None
     today = now.astimezone(ET).date()
     if any(item.as_of == today for item in getattr(ledger_view, "financing", ())):
         return None
-    delta = expected_cash - float(broker_view.cash)
+    delta = expected_cash - broker_view.cash
     if abs(delta) <= cash_rounding_allowance(fill_count):
         return None
     anchor = _last_cash_event(ledger_view).astimezone(ET).date()
@@ -839,7 +849,7 @@ def infer_financing(
         return None
     return FinancingRecord(
         as_of=today,
-        amount=round(delta, 6),
+        amount=delta,
         observed_at=broker_view.observed_at,
         short_notional=notional,
         days=days,
@@ -902,7 +912,8 @@ def record_observation(
                         order.broker_order_id,
                         order.intent_id,
                         order.filled_quantity,
-                        order.filled_quantity * order.average_fill_price,
+                        exact_decimal(order.filled_quantity, "filled_quantity")
+                        * exact_decimal(order.average_fill_price, "average_fill_price"),
                         snapshot.observed_at,
                     )
                 )

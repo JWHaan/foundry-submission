@@ -97,10 +97,10 @@ _STAGE_TYPES["S8"] = ArtifactType.RECONCILIATION
 _HEALTH = frozenset({"valid", "retried", "defaulted", "timed-out", "stale"})
 
 
-#: How long the confirm gate waits for a free per-minute submission slot before denying:
-#: an initial ~85-order build at 10/minute must queue, not be refused (Executor prompt:
-#: a denied order is never retried).
-GATE_MINUTE_WAIT_S = 75.0
+#: Confirmation callbacks are synchronous, so rate-limit pacing is deliberately bounded
+#: to a sub-second budget. A slot that is still unavailable is denied and timeout-logged;
+#: longer pacing must happen outside the broker event callback, never by sleeping here.
+GATE_MINUTE_WAIT_S = 0.2
 
 
 #: RiskEngine failures that concern one order at its execution price alone. An order that
@@ -177,8 +177,7 @@ def broker_rejections(
     reports = [
         r
         for r in rows
-        if r["artifact_type"] == ArtifactType.EXECUTION_REPORT.value
-        and r["run_id"] != exclude_run
+        if r["artifact_type"] == ArtifactType.EXECUTION_REPORT.value and r["run_id"] != exclude_run
     ][-BROKER_HISTORY_REPORTS:]
     plans = {
         r["run_id"]: r["artifact_id"]
@@ -1005,9 +1004,9 @@ class CycleRunner:
             "kill_switch_active": self.kill_switch.active,
             "data_as_of": checks.data_as_of.isoformat(),
             "data_age_minutes": round((self._now() - checks.data_as_of).total_seconds() / 60, 1),
-            "cash": round(broker.cash(), 2),
+            "cash": float(round(float(broker.cash()), 2)),
             "positions": {
-                p.symbol: p.quantity
+                p.symbol: float(p.quantity)
                 for p in sorted(broker.positions(), key=lambda p: p.symbol)
                 if p.quantity != 0
             },
@@ -1339,9 +1338,7 @@ class CycleRunner:
             else:
                 # Orders without a quote or otherwise unpriced are withheld too;
                 # the contract verdict replaces the generic reason.
-                priced = replace(
-                    priced, withheld={**priced.withheld, intent_id: reason}
-                )
+                priced = replace(priced, withheld={**priced.withheld, intent_id: reason})
         priced, blocked = self._withhold_risk_blocked(priced, approved)
         self.summary["execution_prices"] = priced.as_json()
         self.summary["execution_risk_withheld"] = blocked
@@ -1417,6 +1414,7 @@ class CycleRunner:
             ),
             kill_switch_active=lambda: self.kill_switch.blocks_orders,
             limiter=self.limiter,
+            allow_unlimited_limiter=self.config.dry_run,
             now=self._now,
             limit_prices=priced.prices if (priced := self._stored_prices()) else None,
             minute_wait_s=GATE_MINUTE_WAIT_S,

@@ -7,6 +7,7 @@ $5.82 cash drop booked by the broker with no order (short financing on $29.6k sh
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -79,24 +80,27 @@ def test_holiday_short_financing_is_inferred_within_the_cap() -> None:
     record = infer_financing(view, snap, GUARD, run=run())
     assert record is not None
     assert record.as_of == date(2026, 11, 27) and record.days == 2
-    assert record.amount == pytest.approx(5.819)
-    assert record.short_notional == pytest.approx(29_612.72, abs=0.01)
+    assert record.amount == Decimal("5.819")
+    assert abs(record.short_notional - Decimal("29612.72")) <= Decimal("0.01")
     # Netting the adjustment makes the same observation clean.
     assert reconcile_views(ledger_view(financing=(record,)), snap, GUARD).clean
 
 
 def test_cap_scales_with_short_notional_and_elapsed_days() -> None:
     one_day = financing_cap(29_612.72, 1)
-    assert one_day == pytest.approx(FINANCING_FLOOR + 29_612.72 * 0.10 / 365)
-    assert financing_cap(29_612.72, 2) - FINANCING_FLOOR == pytest.approx(
-        2 * (one_day - FINANCING_FLOOR)
-    )
+    assert one_day == FINANCING_FLOOR + Decimal("29612.72") * Decimal("0.10") / Decimal(365)
+    assert financing_cap(29_612.72, 2) - FINANCING_FLOOR == 2 * (one_day - FINANCING_FLOOR)
     assert financing_cap(0.0, 5) == FINANCING_FLOOR
 
 
 def test_drift_beyond_the_cap_stays_a_break() -> None:
     cap = financing_cap(29_612.72, 2)
-    assert infer_financing(ledger_view(), broker(LEDGER_CASH - cap - 0.05), GUARD) is None
+    assert (
+        infer_financing(
+            ledger_view(), broker(Decimal(str(LEDGER_CASH)) - cap - Decimal("0.05")), GUARD
+        )
+        is None
+    )
     # Without shorts only the jitter floor is accepted.
     flat = BrokerPosition(symbol="ZBRA", quantity=0.0, market_price=318.0)
     no_short = broker(LEDGER_CASH - 5.82, short=flat)
@@ -176,7 +180,7 @@ def test_guard_records_financing_and_reconciles_clean(tmp_path: Path) -> None:
     recon = reconciler.reconcile(run=run(), broker=Broker(85_078.704, GUARD))
     assert recon.clean, recon.breaks
     (record,) = ledger.view().financing
-    assert record.event_id == "financing:2026-11-27" and record.amount == pytest.approx(5.819)
+    assert record.event_id == "financing:2026-11-27" and record.amount == Decimal("5.819")
     # The same reading again (a re-run, the EOD) is a no-op and stays clean.
     later = GUARD + timedelta(minutes=30)
     again = LedgerReconciler(ledger, account=ACCOUNT, now=lambda: later)

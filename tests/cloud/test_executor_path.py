@@ -64,6 +64,7 @@ def _gate(tmp_path: Path) -> OrderConfirmGate:
         reduce_only_intents=frozenset(),
         kill_switch_active=lambda: False,
         limiter=UnlimitedLimiter(),
+        allow_unlimited_limiter=True,
     )
 
 

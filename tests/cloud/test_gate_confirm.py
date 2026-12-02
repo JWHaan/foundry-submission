@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError, replace
@@ -91,6 +92,7 @@ def make_gate(tmp_path):
             "reduce_only_intents": frozenset({"intent_trim"}),
             "kill_switch_active": lambda: False,
             "limiter": UnlimitedLimiter(),
+            "allow_unlimited_limiter": True,
             "now": lambda: NOW,
         }
         approved = overrides.pop("approved", APPROVED)
@@ -616,3 +618,29 @@ def test_storage_failure_denies_and_uncertain_commit_stays_claimed(make_gate, mo
     monkeypatch.setattr(gate._store, "claim", uncertain)
     assert gate.decide(place()).reason == "storage_error"
     assert make_gate().decide(place()).reason == "already_submitted"
+
+
+def test_minute_wait_is_hard_bounded_to_a_subsecond_budget(make_gate):
+    with pytest.raises(ValueError, match="minute_wait_s"):
+        make_gate(minute_wait_s=1.0)
+
+
+def test_minute_rate_wait_uses_small_slices_and_logs_timeout(make_gate, caplog):
+    sleeps: list[float] = []
+    limiter = CountingLimiter("rate_limit_minute")
+    gate = make_gate(limiter=limiter, minute_wait_s=0.2, sleep=sleeps.append)
+
+    with caplog.at_level(logging.WARNING):
+        decision = gate.decide(place())
+
+    assert not decision.allow and decision.reason == "rate_limited"
+    assert sum(sleeps) == pytest.approx(0.2)
+    assert sleeps and max(sleeps) <= 0.05
+    assert "still rate limited" in caplog.text
+    assert "0.200" in caplog.text
+    assert not gate.submitted_intents
+
+
+def test_unlimited_limiter_requires_an_explicit_nonproduction_opt_in(make_gate):
+    with pytest.raises(ValueError, match="UnlimitedLimiter"):
+        make_gate(limiter=UnlimitedLimiter(), allow_unlimited_limiter=False)

@@ -40,6 +40,7 @@ import sys
 import tempfile
 from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -261,9 +262,7 @@ class RehearsalRuntime:
 
     def quotes(self, symbols: tuple[str, ...]) -> dict[str, Quote]:
         now = self.clock.now_et()
-        return {
-            s: _quote(s, p, now) for s, p in self.quote_prices.items() if s in symbols
-        }
+        return {s: _quote(s, p, now) for s, p in self.quote_prices.items() if s in symbols}
 
     def risk_context(
         self,
@@ -354,8 +353,7 @@ class RehearsalBroker:
                 symbol = CanonicalSymbol.parse(args["symbol"]).bare
                 seen[symbol] = (qty, float(args["price"]))
         return tuple(
-            BrokerPosition(symbol=s, quantity=q, market_price=p)
-            for s, (q, p) in seen.items()
+            BrokerPosition(symbol=s, quantity=q, market_price=p) for s, (q, p) in seen.items()
         )
 
     def orders(self, session: date) -> tuple[BrokerOrderResult, ...]:
@@ -478,8 +476,7 @@ def executor_steps(plan: OrderPlan, account: PaperAccountContext) -> list:
     )
     instructions = build_instructions(preview, account, limit_prices=priced.prices).instructions
     steps = [
-        thinking()
-        + mcp_call(PLACE_TOOL, i.as_arguments(), None, permission="ask")
+        thinking() + mcp_call(PLACE_TOOL, i.as_arguments(), None, permission="ask")
         for i in instructions
     ]
     results = [
@@ -511,9 +508,7 @@ def seat_agents(book: SignalBook, plan: OrderPlan, account: PaperAccountContext)
             + submit(
                 "submit_researcher_review",
                 {
-                    "decisions": [
-                        {"symbol": s, "decision": "keep"} for s in book.scope
-                    ],
+                    "decisions": [{"symbol": s, "decision": "keep"} for s in book.scope],
                     "summary": f"Kept all {len(book.scope)} names; no overnight events.",
                 },
             )
@@ -536,8 +531,7 @@ def seat_agents(book: SignalBook, plan: OrderPlan, account: PaperAccountContext)
                 "submit_risk_review",
                 {
                     "verdicts": [
-                        {"intent_id": i.intent_id, "verdict": "approve"}
-                        for i in plan.intents
+                        {"intent_id": i.intent_id, "verdict": "approve"} for i in plan.intents
                     ],
                     "summary": "Approved all planned orders.",
                 },
@@ -646,6 +640,7 @@ def build(root: Path) -> SimpleNamespace:
         run=baseline_run,
         now=clock.now_et(),
     )
+
     # Each observation must land at a distinct instant: record_snapshot keys on
     # (run_id, observed_at), and a frozen-step clock would collide the last
     # wait_for_open safety reconcile with S8's. Production's wall clock moves on
@@ -735,23 +730,20 @@ def _payload(h: SimpleNamespace, artifact_type: ArtifactType) -> Any:
 def _claims(h: SimpleNamespace) -> dict[str, Any]:
     if not ExecutionStore.exists(h.execution_path):
         return {}
-    return {
-        c.intent_id: c
-        for c in ExecutionStore.read_claims(h.execution_path, account=ACCOUNT)
-    }
+    return {c.intent_id: c for c in ExecutionStore.read_claims(h.execution_path, account=ACCOUNT)}
 
 
-def _projected_cash(h: SimpleNamespace) -> float:
+def _projected_cash(h: SimpleNamespace) -> Decimal:
     view = h.ledger.view()
     approved = {o.intent_id: o for o in view.approved_orders}
-    fill_cash = 0.0
+    fill_cash = Decimal("0")
     for fill in view.fills:
         order = approved.get(fill.intent_id)
         if order is None:
             continue
-        sign = -1.0 if order.side is OrderSide.BUY else 1.0
+        sign = Decimal(-1) if order.side is OrderSide.BUY else Decimal(1)
         fill_cash += sign * fill.cumulative_notional
-    return view.cash - sum(fee.amount for fee in view.fees) + fill_cash
+    return view.cash - sum((fee.amount for fee in view.fees), Decimal("0")) + fill_cash
 
 
 # ------------------------------------------------------------------- verify
@@ -809,8 +801,7 @@ def main(argv: list[str] | None = None) -> int:
         _log(stage, detail)
     _log(
         "run",
-        f"status={summary['status']} reason={summary['reason']} "
-        f"health={summary['seat_health']}",
+        f"status={summary['status']} reason={summary['reason']} health={summary['seat_health']}",
     )
     withheld = summary.get("execution_contract_withheld", {})
     prices = summary.get("execution_prices", {})
@@ -863,7 +854,7 @@ def main(argv: list[str] | None = None) -> int:
     view = h.ledger.view()
     fees = list(view.fees)
     fills = {f.broker_order_id: f for f in view.fills}
-    broker_cash = h.broker.cash() - h.broker.cash_adjust  # exclude the probe offset
+    broker_cash = Decimal(str(h.broker.cash() - h.broker.cash_adjust))  # exclude the probe offset
     projected = _projected_cash(h)
     cash_diff = projected - broker_cash
     stage_statuses = {k: v["status"] for k, v in summary.get("stages", {}).items()}
@@ -945,8 +936,7 @@ def main(argv: list[str] | None = None) -> int:
             r.intent_id == msft_id and r.status is BrokerOrderStatus.REJECTED
             for r in view.broker_orders
         ),
-        f"msft_at_s8="
-        f"{_describe_broker(s8_orders[msft_id]) if msft_id in s8_orders else 'missing'}",
+        f"msft_at_s8={_describe_broker(s8_orders[msft_id]) if msft_id in s8_orders else 'missing'}",
     )
     check(
         "s8_reconciliation_clean",
@@ -963,7 +953,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     check(
         "two_fee_events",
-        [f.amount for f in fees] == [FEE_PER_FILL, FEE_PER_FILL]
+        [f.amount for f in fees] == [Decimal(str(FEE_PER_FILL)), Decimal(str(FEE_PER_FILL))]
         and len({f.event_id for f in fees}) == 2
         and [c.cumulative_quantity for f in fees for c in f.covers]
         == [AAPL_FILL_PARTIAL, AAPL_FILL_FULL],
@@ -971,7 +961,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     check(
         "exact_cash_match",
-        abs(cash_diff) < 0.01,
+        abs(cash_diff) < Decimal("0.01"),
         f"projected={projected:.6f} broker={broker_cash:.6f} diff={cash_diff:.6f}",
     )
     check(

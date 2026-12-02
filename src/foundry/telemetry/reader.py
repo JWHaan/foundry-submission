@@ -237,6 +237,14 @@ def _aware(text: object) -> datetime:
 
 
 def _finite(value: object) -> float:
+    if isinstance(value, str):
+        try:
+            number = float(value)
+        except ValueError as exc:
+            raise SourceUnavailable("invalid") from exc
+        if not math.isfinite(number):
+            raise SourceUnavailable("invalid")
+        return number
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise SourceUnavailable("invalid")
     try:
@@ -615,7 +623,7 @@ def read_ledger(path: Path) -> LedgerData:
     with _read_transaction(path) as conn:
         _require_tables(conn, _LEDGER_TABLES)
         meta = dict(conn.execute("SELECT key, value FROM ledger_meta").fetchall())
-        if meta.get("schema_version") != "1":
+        if meta.get("schema_version") not in {"1", "2"}:
             raise SourceUnavailable("invalid")
         snapshot = _ledger_snapshot(conn)
         baseline = _ledger_baseline(conn)

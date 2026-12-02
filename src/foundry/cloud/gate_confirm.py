@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import math
 import sqlite3
 import time
 from collections.abc import Callable, Mapping
@@ -35,6 +37,9 @@ LEDGER_SEAT = "risk_gate"
 ACTION_ALLOW = "order_confirm_allow"
 ACTION_DENY = "order_confirm_deny"
 _HANDLED_EVENT_TYPES = frozenset({AGENT_MCP_TOOL_USE, AGENT_TOOL_USE})
+MAX_MINUTE_WAIT_S = 0.25
+_RATE_WAIT_SLICE_S = 0.05
+_log = logging.getLogger(__name__)
 
 
 class SubmissionLimiter(Protocol):
@@ -78,6 +83,7 @@ class OrderConfirmGate:
         limit_prices: Mapping[str, str] | None = None,
         minute_wait_s: float = 0.0,
         sleep: Callable[[float], None] = time.sleep,
+        allow_unlimited_limiter: bool = False,
         within_window: Callable[[], bool] | None = None,
     ) -> None:
         # Execution-time limits are part of the contract hash below, so a restart must
@@ -98,7 +104,17 @@ class OrderConfirmGate:
         self._now = now
         # A per-minute refusal is a pacing signal, not a verdict on the order: wait up to
         # this long for the next slot before denying. Session caps still deny at once.
-        self._minute_wait_s = minute_wait_s
+        if (
+            isinstance(minute_wait_s, bool)
+            or not isinstance(minute_wait_s, int | float)
+            or not math.isfinite(minute_wait_s)
+            or minute_wait_s < 0
+            or minute_wait_s > MAX_MINUTE_WAIT_S
+        ):
+            raise ValueError(f"minute_wait_s must be between 0 and {MAX_MINUTE_WAIT_S:.2f} seconds")
+        if isinstance(limiter, UnlimitedLimiter) and not allow_unlimited_limiter:
+            raise ValueError("UnlimitedLimiter requires an explicit non-production opt-in")
+        self._minute_wait_s = float(minute_wait_s)
         self._sleep = sleep
         # A minute-rate wait can outlive the execution window or a halt raised
         # while waiting; both are re-checked after the wait, before allow.
@@ -248,20 +264,24 @@ class OrderConfirmGate:
             and limit_message == RATE_LIMIT_MINUTE
             and waited < self._minute_wait_s
         ):
-            step = min(5.0, self._minute_wait_s - waited)
+            step = min(_RATE_WAIT_SLICE_S, self._minute_wait_s - waited)
             self._sleep(step)
             waited += step
             reason = self._store.claim(iid, acquire, self._now())
         if reason == "already_submitted":
             return deny(reason, f"{iid} has already been submitted", iid)
         if reason == "rate_limited":
+            if self._minute_wait_s > 0 and limit_message == RATE_LIMIT_MINUTE:
+                _log.warning(
+                    "order confirmation for %s still rate limited after %.3f seconds; denying",
+                    iid,
+                    waited,
+                )
             return deny(reason, f"rate limited: {limit_message}", iid)
         # The wait may have crossed the deadline or a halt raised while pacing;
         # a durable claim after the cutoff must never turn into an allow.
         if self._within_window is not None and not self._within_window():
-            return deny(
-                "late_start", "execution window closed during rate-limit wait", iid
-            )
+            return deny("late_start", "execution window closed during rate-limit wait", iid)
         halted = self._approved_halt or self._kill_switch_active()
         if halted and iid not in self._reduce_only:
             return deny(

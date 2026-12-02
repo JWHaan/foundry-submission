@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -367,9 +368,9 @@ def test_cash_above_projection_beyond_cent_rounding_breaks() -> None:
 
 
 def test_cash_rounding_allowance_grows_with_fills_and_is_a_few_cents() -> None:
-    assert cash_rounding_allowance(0) == pytest.approx(0.02)
-    assert cash_rounding_allowance(1) == pytest.approx(0.025)
-    assert cash_rounding_allowance(10) == pytest.approx(0.07)
+    assert cash_rounding_allowance(0) == Decimal("0.02")
+    assert cash_rounding_allowance(1) == Decimal("0.025")
+    assert cash_rounding_allowance(10) == Decimal("0.07")
 
 
 def _ten_fills(cash_offset: float) -> Reconciliation:
@@ -396,15 +397,15 @@ def _ten_fills(cash_offset: float) -> Reconciliation:
     broker = make_broker(
         positions=(BrokerPosition(symbol="AAPL", quantity=10, market_price=250),),
         orders=orders,
-        cash=7_500.0 + cash_offset,
+        cash=Decimal("7500") + cash_offset,
     )
     return reconcile_views(ledger, broker, NOW)
 
 
 def test_many_fills_allow_proportionally_more_rounding() -> None:
     limit = cash_rounding_allowance(10)  # 0.07
-    assert _ten_fills(limit - 0.005).clean
-    assert ReconBreakType.CASH_MISMATCH in break_types(_ten_fills(limit + 0.005))
+    assert _ten_fills(limit - Decimal("0.005")).clean
+    assert ReconBreakType.CASH_MISMATCH in break_types(_ten_fills(limit + Decimal("0.005")))
 
 
 def test_claim_absent_at_nine_fifty_nine_is_quiet() -> None:
@@ -828,7 +829,11 @@ def test_shortfall_on_a_fresh_fill_is_inferred_as_its_fee() -> None:
     assert break_types(reconcile_views(ledger, broker, NOW)) == {ReconBreakType.CASH_MISMATCH}
     fee = infer_fee(ledger, broker, NOW)
     assert fee is not None
-    assert (fee.broker_order_ids, fee.amount, fee.source) == (("B1",), 0.99, "cash_delta")
+    assert (fee.broker_order_ids, fee.amount, fee.source) == (
+        ("B1",),
+        Decimal("0.99"),
+        "cash_delta",
+    )
     assert reconcile_views(replace(ledger, fees=(fee,)), broker, NOW).clean
 
 
@@ -843,7 +848,10 @@ def test_recorded_fee_is_subtracted_and_not_inferred_again() -> None:
     ("cash", "why"),
     [
         (9_000.50, "cash above the projection is never a fee"),
-        (9_000.0 - fee_cap(1_000.0) - 0.01, "shortfall above the per-fill cap"),
+        (
+            Decimal("9000") - fee_cap(Decimal("1000")) - Decimal("0.01"),
+            "shortfall above the per-fill cap",
+        ),
     ],
 )
 def test_cash_breaks_that_are_not_fees_stay_breaks(cash: float, why: str) -> None:
@@ -885,7 +893,7 @@ def test_reconciler_records_the_inferred_fee_then_reconciles_clean() -> None:
     )
     assert recon.clean
     ((fee, intents),) = recorded
-    assert fee.amount == 0.99 and intents == ("intent_aapl",)
+    assert fee.amount == Decimal("0.99") and intents == ("intent_aapl",)
 
 
 def _topped_up(cash: float, *, filled: float = 4, stored: float = 2):
@@ -914,7 +922,7 @@ def test_further_fee_is_inferred_when_a_charged_order_fills_more() -> None:
     assert break_types(reconcile_views(ledger, broker, NOW)) == {ReconBreakType.CASH_MISMATCH}
     fee = infer_fee(ledger, broker, NOW)
     assert fee is not None
-    assert (fee.broker_order_ids, fee.amount) == (("B1",), 0.99)
+    assert (fee.broker_order_ids, fee.amount) == (("B1",), Decimal("0.99"))
     assert reconcile_views(replace(ledger, fees=(*ledger.fees, fee)), broker, NOW).clean
 
 
@@ -928,15 +936,15 @@ def test_further_fee_is_capped_on_the_newly_filled_notional_only() -> None:
         ),
         fees=(fee,),
     )
-    projected = 2e6 - 1e6 - 0.99
+    projected = Decimal("2000000") - Decimal("1000000") - Decimal("0.99")
     new_cap = fee_cap(500_000.0)
-    assert fee_cap(1_000_000.0) > new_cap + 1.0
+    assert fee_cap(1_000_000.0) > new_cap + Decimal("1")
 
     def view(cash: float) -> BrokerView:
         return make_broker(positions=(aapl(4_000.0),), orders=(order,), cash=cash)
 
-    assert infer_fee(ledger, view(projected - new_cap + 0.5), NOW) is not None
-    assert infer_fee(ledger, view(projected - new_cap - 0.5), NOW) is None
+    assert infer_fee(ledger, view(projected - new_cap + Decimal("0.5")), NOW) is not None
+    assert infer_fee(ledger, view(projected - new_cap - Decimal("0.5")), NOW) is None
 
 
 def test_charged_order_without_a_new_fill_is_never_charged_again() -> None:
@@ -985,7 +993,7 @@ def test_reconciler_records_a_further_fee_when_the_ledger_accepts_it() -> None:
         run=run_stamp(), broker=RecordingBroker(view=broker_view, events=[])
     )
     assert recon.clean
-    assert [f.amount for f in store.view().fees] == [0.99, 0.99]
+    assert [f.amount for f in store.view().fees] == [Decimal("0.99"), Decimal("0.99")]
 
 
 def real_store(tmp_path: Path, intent: OrderIntent, *, cash: float = 10_000.0) -> LedgerStore:
@@ -1042,7 +1050,7 @@ def test_multi_fill_order_records_a_fee_per_fill_and_stays_clean(tmp_path: Path)
     )
     first = reconciler.reconcile(run=run_stamp(), broker=broker)
     assert first.clean, first.breaks
-    assert [fee.amount for fee in store.view().fees] == [0.99]
+    assert [fee.amount for fee in store.view().fees] == [Decimal("0.99")]
     assert [fill.cumulative_quantity for fill in store.view().fills] == [2.0]
 
     # The same order fills the remaining 2 shares and is charged a second $0.99:
@@ -1056,7 +1064,7 @@ def test_multi_fill_order_records_a_fee_per_fill_and_stays_clean(tmp_path: Path)
     second = reconciler.reconcile(run=run_stamp(), broker=broker)
     assert second.clean, second.breaks
     fees = store.view().fees
-    assert [fee.amount for fee in fees] == [0.99, 0.99]
+    assert [fee.amount for fee in fees] == [Decimal("0.99"), Decimal("0.99")]
     assert len({fee.event_id for fee in fees}) == 2
     assert [fill.cumulative_quantity for fill in store.view().fills] == [4.0]
     assert not second.requires_suspend
@@ -1122,9 +1130,7 @@ def test_absent_claim_from_a_closed_earlier_session_is_quiet_before_todays_close
     ledger = owned_ledger(intent, submissions=(make_submission(intent, age=timedelta(days=1)),))
     next_morning = datetime.combine(date(2026, 11, 19), time(7, 33), ET_ZONE)
     guard = run_stamp().model_copy(update={"run_id": "run-2", "cycle_date": date(2026, 11, 19)})
-    recon = reconcile_views(
-        ledger, make_broker(observed_at=next_morning), next_morning, run=guard
-    )
+    recon = reconcile_views(ledger, make_broker(observed_at=next_morning), next_morning, run=guard)
     assert ReconBreakType.FILL_MISSING not in break_types(recon)
     assert recon.clean, recon.breaks
     # Without a run the claim's own session still decides.
@@ -1138,3 +1144,36 @@ def test_absent_claim_from_a_closed_earlier_session_is_quiet_before_todays_close
     assert ReconBreakType.FILL_MISSING in break_types(
         reconcile_views(same_day, make_broker(observed_at=later), later, run=guard)
     )
+
+
+def test_decimal_stored_fill_and_cash_reconcile_without_float_division() -> None:
+    intent = make_intent()
+    fill = FillRecord(
+        broker_order_id="B1",
+        intent_id=intent.intent_id,
+        cumulative_quantity=Decimal("3"),
+        cumulative_notional=Decimal("0.3"),
+        observed_at=NOW - timedelta(minutes=1),
+    )
+    ledger = owned_ledger(intent, fills=(fill,))
+    broker = make_broker(
+        positions=(BrokerPosition(symbol="AAPL", quantity=3, market_price=Decimal("0.1")),),
+        orders=(make_order(state="working", filled=3, price=0.1),),
+        cash=Decimal("9999.7"),
+    )
+
+    recon = reconcile_views(ledger, broker, NOW)
+
+    assert recon.clean, recon.breaks
+    assert isinstance(broker.cash, Decimal)
+    assert broker.cash == Decimal("9999.7")
+
+
+def test_inferred_fee_is_decimal_and_exact() -> None:
+    ledger, broker = _filled(Decimal("8999.01"))
+
+    fee = infer_fee(ledger, broker, NOW)
+
+    assert fee is not None
+    assert isinstance(fee.amount, Decimal)
+    assert fee.amount == Decimal("0.99")

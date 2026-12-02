@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -149,6 +150,7 @@ def setup(tmp_path, *, now=NOW, claim=True):
         reduce_only_intents=frozenset(),
         kill_switch_active=lambda: kill.blocks_orders,
         limiter=UnlimitedLimiter(),
+        allow_unlimited_limiter=True,
         now=lambda: clock[0],
     )
     ask = event(PLACE_TOOL, gate.broker_ready_arguments()[0])
@@ -246,7 +248,7 @@ def test_second_mid_session_fee_is_inferred_and_reconciles(tmp_path):
     worker = service(h, broker)
     first = worker.observe(run=h.run, gate=h.gate)
     assert first.reconciliation.clean and not first.suspend
-    assert [f.amount for f in h.ledger.view().fees] == [0.99]
+    assert [f.amount for f in h.ledger.view().fees] == [Decimal("0.99")]
     assert h.ledger.view().fills[0].cumulative_quantity == 4
 
     broker.advance()
@@ -255,7 +257,7 @@ def test_second_mid_session_fee_is_inferred_and_reconciles(tmp_path):
     assert second.reconciliation.clean, second.reconciliation.breaks
     assert not second.suspend
     fees = h.ledger.view().fees
-    assert [f.amount for f in fees] == [0.99, 0.99]
+    assert [f.amount for f in fees] == [Decimal("0.99"), Decimal("0.99")]
     assert len({f.event_id for f in fees}) == 2
     assert h.ledger.view().fills[0].cumulative_quantity == 10
     assert not h.kill.blocks_orders
