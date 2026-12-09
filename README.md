@@ -88,10 +88,24 @@ uv run python tools/reasoning_log.py --root data --run <run_id>   # agent reason
 uv run --extra dev pytest                                         # full suite
 ```
 
-Want only the safety core? [`reusable/`](reusable/) packages the four seat templates and
-three standalone, stdlib-only skills: the reconciliation guard, the write-ahead order gate
-and the Moomoo MCP adapter. It includes a mock cycle that proves no broker order bypasses
-a claim.
+## Use it with your own strategy: `foundry-exec`
+
+Foundry is the execution side of a trading system; the strategy it traded stays private.
+[`reusable/`](reusable/) packages that execution layer so anyone can put their own
+strategy behind it, on any broker:
+
+```bash
+pip install "git+https://github.com/JWHaan/foundry-submission#subdirectory=reusable"
+foundry-exec demo    # five offline trading days with injected failures, no keys needed
+```
+
+You write a class that returns target weights. `foundry-exec` sizes every order, applies
+hard limits, writes a claim before anything reaches the broker, sends each order at most
+once, reconciles before and after every session, and halts on anything it cannot
+explain. Brokers included: an offline paper simulator, **Alpaca paper trading** and
+Moomoo paper trading. An optional `JsonReviewer` lets any LLM veto or shrink, never add.
+No dependencies beyond the standard library. See the
+[foundry-exec README](reusable/README.md).
 
 ## Production incidents
 
@@ -126,7 +140,7 @@ were fixed and tested the same morning (`903b9028`) without widening the cash to
 | `tools/` | Operator entry points: `run_cycle`, `run_eod`, `preflight`, `prepare_market_data`, `clear_kill_switch`, `reasoning_log` |
 | `scripts/` | Offline rehearsals and backup verification |
 | `dashboard/` | Read-only Next.js operations dashboard |
-| `reusable/` | Seat templates and standalone safety skills for other projects |
+| `reusable/` | `foundry-exec`: the execution layer as a package (bring your own strategy and broker), plus the seat templates |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISION_LOG.md), [incidents](docs/incidents/), `onboarding`, `contributor guide`, `infrastructure` |
 | `AGENTS.md` | Agent register and the deployment history, appended by the deployer |
 | `ARTIFACTS.md` | The artifact contract (cited throughout `src/foundry/artifacts/`) |
