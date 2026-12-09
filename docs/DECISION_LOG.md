@@ -2,7 +2,7 @@
 
 The load-bearing decisions, newest first. Each one names what forced it and where the
 evidence lives. Design-time reasoning (why SQLite, why signed retries, why the Executor
-exists) is expanded in `wiki/principal-onboarding.md §4`.
+exists) is expanded in the private onboarding wiki (`wiki/principal-onboarding.md §4`, not in this public edition).
 
 | Date | Decision | Why | Evidence |
 |---|---|---|---|
@@ -23,7 +23,7 @@ exists) is expanded in `wiki/principal-onboarding.md §4`.
 | 11-21 | Classify unverified broker status codes from fill quantities, never guess | An unknown status code crashed S8 on 11-20 | `src/foundry/broker/reader.py`; `2d22c6b2` |
 | 11-20 | Record broker fees as ledger events, inferred only within a per-fill cap | Paper order rows carry no fee field; a $0.99 commission broke the first reconciliation | `c39f14c0` |
 | 11-20 | Planned symbols can never widen the tradable universe | Defence against a plan that names something outside the frozen universe | `cbbc051a` |
-| 11-19 | Agents advise; code holds every authority | LLM output is stochastic. A safe system cannot depend on it behaving | `wiki/principal-onboarding.md §1` |
+| 11-19 | Agents advise; code holds every authority | LLM output is stochastic. A safe system cannot depend on it behaving | private onboarding wiki §1 (not in this public edition) |
 | 11-19 | Every seat pinned by version and hash; MCP default deny; real-money tools explicitly denied | Least privilege at the platform, and a deployment trail anyone can audit | [`AGENTS.md`](../AGENTS.md); `agents/registry.json` |
 
 Rule for new entries: a decision that follows an incident lands with a regression test,
