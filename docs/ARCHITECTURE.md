@@ -3,7 +3,7 @@
 Foundry is a paper-only, intraday equities long/short system. Four LLM agents on Qoder
 Cloud give judgments; deterministic Python decides whether any order reaches the Moomoo
 paper broker. This page is the map. The full reasoning, with a citation for every claim,
-is in `wiki/principal-onboarding.md`.
+is in a private onboarding wiki that is not part of this public edition.
 
 ## The daily cycle
 
@@ -117,5 +117,5 @@ Mac (development, dry runs, deploys) ──git push──▶ GitHub ──git pu
 VM ──snapshot JSON──▶ private Azure Blob ──read──▶ dashboard (Next.js on Vercel)
 ```
 
-The runbook is `infra/README.md`. Hosting decisions are in
-`INFRASTRUCTURE.md`.
+The infrastructure runbook and hosting decisions are private and not part of this
+public edition.

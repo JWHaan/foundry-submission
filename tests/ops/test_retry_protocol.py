@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import subprocess
 from datetime import date, datetime, timedelta
@@ -20,6 +21,10 @@ from foundry.ops.retry import (
     load_grant,
     sign_payload,
     verify_grant,
+)
+
+pytestmark = pytest.mark.skipif(
+    shutil.which("ssh-keygen") is None, reason="needs ssh-keygen (OpenSSH) on PATH"
 )
 
 ET = ZoneInfo("America/New_York")
