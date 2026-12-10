@@ -1,5 +1,10 @@
 # foundry-exec
 
+> **This kit now lives in its own repository: [JWHaan/foundry-exec](https://github.com/JWHaan/foundry-exec).**
+> Development continues there, with a standard-library core, a simulated broker, broker and
+> claim-store conformance suites, and Foundry's incident replays as regression tests. This
+> copy is kept as part of the Foundry case study and is no longer updated.
+
 **A fail-closed execution layer for trading strategies and agents. Bring your own
 strategy and broker.**
 
